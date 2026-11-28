@@ -5,6 +5,7 @@
 #   python3 -m server.bridge --dry-run                 # lê a serial e só mostra na tela
 #   python3 -m server.bridge --dry-run --simular       # sem placa: gera nós falsos
 #   python3 -m server.bridge                           # grava no Mongo (precisa do .env)
+#   python3 -m server.bridge --silencio 8              # reinicia a placa se a serial ficar muda 8 s (0 desliga)
 #
 # Variáveis do .env (nunca vão para o git): MONGODB_URI, opcionalmente MONGODB_USERNAME,
 # MONGODB_PASSWORD (preenchem <username>/<password> da URI) e MONGODB_DB (padrão gym_occupancy).
@@ -30,6 +31,11 @@ from server.bridge_core import (
 from server.frame_parser import FrameFormatError, FrameRangeError
 
 BAUD = 115200
+# O firmware imprime uma linha de log por segundo (CFG_LOG_MS). Silêncio total por tanto tempo
+# quer dizer serial muda ou placa travada: a ponte reinicia a placa em vez de esperar para sempre.
+SILENCIO_PADRAO_S = 8.0
+# Depois de reiniciar, espera isto antes de reiniciar de novo (a placa leva uns segundos para voltar).
+INTERVALO_ENTRE_REINICIOS_S = 30.0
 
 
 def agora_utc():
@@ -183,26 +189,60 @@ def abrir_serial(porta):
     return s
 
 
-def linhas_serial(porta=None):
-    import serial
+def reiniciar_placa(s, dormir=time.sleep):
+    # Reinicia a ESP32-C6 pela USB, como o esptool faz depois de gravar: RTS ligado ao EN do chip.
+    # O DTR fica solto, senão a placa entraria no modo de gravação (e ficaria muda do mesmo jeito).
+    s.dtr = False
+    s.rts = True
+    dormir(0.1)
+    s.rts = False
+
+
+def linhas_serial(porta=None, silencio_s=SILENCIO_PADRAO_S, abrir=abrir_serial,
+                  relogio=time.monotonic, dormir=time.sleep, achar_porta=porta_padrao):
+    # silencio_s: segundos sem NENHUM byte para reiniciar a placa (0 desliga o vigia). Os demais
+    # parâmetros existem para o teste trocar a serial, o relógio e as esperas por versões falsas.
+    try:
+        import serial
+
+        erros = (serial.SerialException, OSError)
+    except ImportError:  # sem pyserial só dá para usar uma serial injetada
+        erros = (OSError,)
 
     while True:
-        escolhida = porta or porta_padrao()
+        escolhida = porta or achar_porta()
         if not escolhida:
             log("nenhuma porta serial encontrada; tentando de novo em 2 s")
-            time.sleep(2)
+            dormir(2)
             yield None
             continue
         try:
-            s = abrir_serial(escolhida)
+            s = abrir(escolhida)
             log(f"lendo {escolhida}")
+            ultimo_byte = relogio()
+            ultimo_reinicio = None
+            reinicios = 0
             while True:
                 bruto = s.readline()
-                yield bruto.decode("utf-8", "replace") if bruto else None
-        except (serial.SerialException, OSError) as erro:
+                agora = relogio()
+                if bruto:
+                    ultimo_byte = agora
+                    yield bruto.decode("utf-8", "replace")
+                    continue
+                yield None
+                calado = silencio_s and (agora - ultimo_byte) >= silencio_s
+                if calado and (ultimo_reinicio is None
+                               or (agora - ultimo_reinicio) >= INTERVALO_ENTRE_REINICIOS_S):
+                    reinicios += 1
+                    log(f"serial muda há {agora - ultimo_byte:.0f} s; reiniciando a placa "
+                        f"(reinício nº {reinicios})")
+                    reiniciar_placa(s, dormir)
+                    ultimo_reinicio = agora
+                    ultimo_byte = agora  # dá tempo para ela voltar antes de contar de novo
+        except erros as erro:
             # Placa desplugada ou reiniciada: a porta some e pode voltar com outro nome.
             log(f"serial indisponível ({type(erro).__name__}); tentando de novo em 2 s")
-            time.sleep(2)
+            dormir(2)
             yield None
 
 
@@ -264,6 +304,9 @@ def main():
     ap.add_argument("--simular", action="store_true", help="sem placa: gera nós falsos")
     ap.add_argument("--offline-apos", type=float, default=OFFLINE_PADRAO_S,
                     help=f"segundos sem quadro para marcar offline (padrão {OFFLINE_PADRAO_S})")
+    ap.add_argument("--silencio", type=float, default=SILENCIO_PADRAO_S, metavar="S",
+                    help=f"segundos de serial muda para reiniciar a placa (padrão {SILENCIO_PADRAO_S:g}; "
+                         "0 desliga)")
     ap.add_argument("--nome", action="append", metavar="N=NOME",
                     help="nome da máquina de um nó, ex.: --nome 2=supino (padrão maquina_<n>)")
     ap.add_argument("--testar-banco", action="store_true", help="só testa a conexão com o Mongo e sai")
@@ -288,7 +331,7 @@ def main():
                                   getattr(sink, "historico", None))
         threading.Thread(target=servidor.serve_forever, daemon=True).start()
         log(f"API em http://{args.api_host}:{args.api_porta}/machines")
-    linhas = linhas_simuladas() if args.simular else linhas_serial(args.porta)
+    linhas = linhas_simuladas() if args.simular else linhas_serial(args.porta, args.silencio)
     try:
         executar(linhas, rastreador, sink)
     except KeyboardInterrupt:

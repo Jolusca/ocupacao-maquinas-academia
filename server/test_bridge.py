@@ -4,8 +4,17 @@
 
 import unittest
 from datetime import datetime, timedelta, timezone
+from itertools import islice
+from unittest.mock import patch
 
-from server.bridge import MongoSink, carregar_estado_anterior, executar, montar_uri
+from server.bridge import (
+    MongoSink,
+    carregar_estado_anterior,
+    executar,
+    linhas_serial,
+    montar_uri,
+    reiniciar_placa,
+)
 from server.bridge_core import RastreadorNos, linha_para_quadro
 from server.frame_parser import Frame, FrameFormatError, FrameRangeError
 
@@ -14,6 +23,164 @@ T0 = datetime(2026, 11, 25, 12, 0, 0, tzinfo=timezone.utc)
 
 def em(segundos):
     return T0 + timedelta(seconds=segundos)
+
+
+class RelogioFalso:
+    # Relógio de mentira: só anda quando a serial falsa "espera" (cada readline gasta 0,5 s,
+    # o timeout real da ponte), então o teste simula minutos de silêncio sem esperar nada.
+    def __init__(self):
+        self.agora_s = 0.0
+
+    def __call__(self):
+        return self.agora_s
+
+
+class SerialFalsa:
+    # Cada readline() gasta 0,5 s e devolve o próximo item do roteiro (b"" = nada chegou).
+    # Acabado o roteiro, devolve silêncio para sempre. Guarda os movimentos de DTR/RTS.
+    def __init__(self, relogio, roteiro):
+        self.relogio = relogio
+        self.roteiro = list(roteiro)
+        self.dtr = True
+        self._rts = True
+        self.eventos = []
+
+    @property
+    def rts(self):
+        return self._rts
+
+    @rts.setter
+    def rts(self, valor):
+        self._rts = valor
+        self.eventos.append(("rts", valor, self.dtr))
+
+    def readline(self):
+        self.relogio.agora_s += 0.5
+        return self.roteiro.pop(0) if self.roteiro else b""
+
+
+class SerialQueCai(SerialFalsa):
+    # Fala até acabar o roteiro e então "perde a conexão" (placa desplugada).
+    def readline(self):
+        self.relogio.agora_s += 0.5
+        if not self.roteiro:
+            raise OSError("porta sumiu")
+        return self.roteiro.pop(0)
+
+
+class VigiaDeSilencioTests(unittest.TestCase):
+    # O firmware imprime uma linha de log por segundo. Silêncio total por vários segundos
+    # significa serial muda (ou placa travada): a ponte reinicia a placa em vez de ficar
+    # esperando para sempre, com todos os nós aparecendo offline.
+
+    def setUp(self):
+        patcher = patch("server.bridge.log")
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def montar(self, roteiro, silencio_s=8.0, abrir=None):
+        relogio = RelogioFalso()
+        serial_falsa = SerialFalsa(relogio, roteiro)
+        gerador = linhas_serial(
+            "/dev/falsa",
+            silencio_s=silencio_s,
+            abrir=abrir or (lambda porta: serial_falsa),
+            relogio=relogio,
+            dormir=lambda segundos: None,
+        )
+        return serial_falsa, gerador
+
+    def test_reiniciar_placa_solta_dtr_e_pulsa_rts(self):
+        relogio = RelogioFalso()
+        placa = SerialFalsa(relogio, [])
+        esperas = []
+        reiniciar_placa(placa, dormir=esperas.append)
+        # DTR solto (senão a placa entraria no modo de gravação) e RTS em baixo por 0,1 s.
+        self.assertEqual(placa.eventos, [("rts", True, False), ("rts", False, False)])
+        self.assertEqual(esperas, [0.1])
+
+    def test_silencio_longo_reinicia_a_placa(self):
+        placa, gerador = self.montar([])
+        list(islice(gerador, 15))  # 7,5 s sem nada: ainda dentro do limite de 8 s
+        self.assertEqual(placa.eventos, [])
+        list(islice(gerador, 2))  # passou de 8 s
+        self.assertEqual(placa.eventos, [("rts", True, False), ("rts", False, False)])
+
+    def test_placa_que_fala_nunca_e_reiniciada(self):
+        # uma linha de log por segundo (e uma leitura vazia entre elas): sem silêncio de 8 s
+        roteiro = [b"# up=1 dist=190 filt=190 estado=0\n", b""] * 60
+        placa, gerador = self.montar(roteiro)
+        list(islice(gerador, 120))
+        self.assertEqual(placa.eventos, [])
+
+    def test_silencio_zero_desliga_o_vigia(self):
+        placa, gerador = self.montar([], silencio_s=0)
+        list(islice(gerador, 400))
+        self.assertEqual(placa.eventos, [])
+
+    def test_nao_reinicia_em_sequencia(self):
+        # Reiniciar de novo logo depois só atrapalha: espera 30 s entre reinícios.
+        placa, gerador = self.montar([])
+        list(islice(gerador, 70))  # 35 s de silêncio contínuo
+        self.assertEqual(len(placa.eventos), 2)  # um reinício (dois movimentos de RTS)
+        list(islice(gerador, 20))  # chega a 45 s: já passaram 30 s do primeiro
+        self.assertEqual(len(placa.eventos), 4)  # o segundo reinício
+
+    def test_depois_de_reiniciar_da_tempo_para_a_placa_voltar(self):
+        # Silêncio, reinício, e a placa volta a falar: não pode haver um segundo reinício.
+        roteiro = [b""] * 19 + [b"# boot papel=coletor\n"] + [b"# up=1\n", b""] * 40
+        placa, gerador = self.montar(roteiro)
+        list(islice(gerador, 100))  # exatamente o roteiro: depois dele o silêncio seria de verdade
+        self.assertEqual(len(placa.eventos), 2)
+
+    def test_o_cronometro_do_silencio_recomeca_depois_do_reinicio(self):
+        # Com limite de 60 s: reinicia aos 60 s e só pode reiniciar de novo depois de MAIS 60 s
+        # de silêncio (aos 120 s). Aos 100 s ainda não: a placa estava voltando.
+        placa, gerador = self.montar([], silencio_s=60.0)
+        list(islice(gerador, 200))  # 100 s de silêncio contínuo
+        self.assertEqual(len(placa.eventos), 2)  # só o primeiro reinício
+
+    def test_porta_reaberta_comeca_o_cronometro_do_zero(self):
+        relogio = RelogioFalso()
+        primeira = SerialQueCai(relogio, [b"# up=1\n", b""] * 20)  # fala por 20 s e cai
+        segunda = SerialFalsa(relogio, [])  # reaberta, mas muda
+        portas = iter([primeira, segunda])
+        gerador = linhas_serial(
+            "/dev/falsa",
+            silencio_s=8.0,
+            abrir=lambda porta: next(portas),
+            relogio=relogio,
+            dormir=lambda segundos: None,
+        )
+        list(islice(gerador, 41 + 10))  # 40 leituras, a queda e 5 s da porta nova
+        self.assertEqual(segunda.eventos, [])  # a conta é desde a reabertura, não desde o início
+        list(islice(gerador, 10))  # passam de 8 s de silêncio da porta nova
+        self.assertEqual(len(segunda.eventos), 2)
+
+    def test_as_linhas_que_chegam_sao_entregues(self):
+        placa, gerador = self.montar([b"N02,1,17\n", b"# up=5\n"])
+        itens = list(islice(gerador, 2))
+        self.assertEqual(itens, ["N02,1,17\n", "# up=5\n"])
+
+    def test_porta_que_some_e_volta_reabre_e_zera_o_cronometro(self):
+        relogio = RelogioFalso()
+        segunda = SerialFalsa(relogio, [b"# up=1\n", b""] * 20)
+        tentativas = []
+
+        def abrir(porta):
+            tentativas.append(porta)
+            if len(tentativas) == 1:
+                raise OSError("porta sumiu")
+            return segunda
+
+        gerador = linhas_serial(
+            "/dev/falsa", silencio_s=8.0, abrir=abrir, relogio=relogio, dormir=lambda s: None
+        )
+        itens = list(islice(gerador, 6))
+        self.assertIsNone(itens[0])  # o erro vira uma volta sem linha, não derruba a ponte
+        self.assertEqual(len(tentativas), 2)
+        self.assertEqual(itens[1], "# up=1\n")
+        self.assertEqual(segunda.eventos, [])
 
 
 class LinhaParaQuadroTests(unittest.TestCase):

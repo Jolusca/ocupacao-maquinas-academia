@@ -23,6 +23,7 @@ extern "C"
 {
 #include "command.h"
 #include "frame.h"
+#include "led.h"
 #include "link.h"
 #include "occupancy.h"
 #include "scheduler.h"
@@ -31,6 +32,7 @@ extern "C"
 #include "hcsr04.h"
 #include "node_config.h"
 #include "radio.h"
+#include "rgb_led.h"
 #include "serial_out.h"
 #include "config.h"
 
@@ -40,12 +42,17 @@ static const size_t RX_TEXT_LEN = 32;
 /* Itens esperando na fila de recepção: chegam poucos por minuto, então 16 é
  * folga. */
 static const int RX_QUEUE_LEN = 16;
-/* Quanto esperar o computador abrir a porta serial antes de seguir sem ele. */
-static const uint32_t USB_WAIT_MS = 1500;
 /* De quanto em quanto tempo olhar a USB para decidir o papel. */
 static const uint32_t ROLE_POLL_MS = 200;
 /* Tamanho máximo de uma linha de comando; o que passar disso é descartado. */
 static const size_t CMD_LINE_LEN = 48;
+/* De quanto em quanto tempo atualizar o LED de estado. O padrão mais rápido
+ * pisca a cada 100 ms, então 50 ms basta para ele sair certo. */
+static const uint32_t LED_POLL_MS = 50;
+/* Ajuda dos comandos da serial, repetida quando algo não é entendido. */
+static const char CMD_USAGE[] = "id N | papel auto|coletor|sensor | "
+                                "led off|servico|demo | led brilho N | "
+                                "info | limpar";
 
 typedef struct
 {
@@ -72,6 +79,10 @@ static int16_t s_dist_cm = -1;
 static int16_t s_filtered_cm = -1;
 static char s_cmd_line[CMD_LINE_LEN];
 static size_t s_cmd_len = 0;
+static led_t s_led;
+static led_rgb_t s_led_last = { 0, 0, 0 }; /* última cor enviada ao LED */
+static uint32_t s_last_led_ms = 0;
+static bool s_hw_fault = false; /* o rádio ou o sensor não iniciou */
 
 /* Relógio da lógica e do roteiro; CFG_TIME_SCALE > 1 acelera para
  * demonstrações. */
@@ -107,6 +118,19 @@ static const char *mode_name(role_mode_t mode)
         return "sensor";
     }
     return "auto";
+}
+
+static const char *led_mode_name(led_mode_t mode)
+{
+    if (mode == LED_MODE_OFF)
+    {
+        return "off";
+    }
+    if (mode == LED_MODE_DEMO)
+    {
+        return "demo";
+    }
+    return "servico";
 }
 
 /* Roda na tarefa do Wi-Fi: só copia o que chegou para a fila. A decodificação e
@@ -313,6 +337,9 @@ static void print_info()
              s_node_id, node_cfg_id(), mode_name(s_role.mode),
              role_name(s_role.role), usb_host_present() ? 1 : 0, sink_text,
              mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+    log_line("led modo=%s brilho=%u%% janela=%s", led_mode_name(s_led.mode),
+             s_led.level_pct,
+             led_service_window_open(&s_led, millis()) ? "aberta" : "fechada");
 }
 
 static void run_command(const cmd_t &cmd)
@@ -341,7 +368,18 @@ static void run_command(const cmd_t &cmd)
         esp_read_mac(mac, ESP_MAC_WIFI_STA);
         s_node_id = default_id(mac);
         role_set_mode(&s_role, ROLE_MODE_AUTO, usb_host_present());
-        log_line("ok flash limpa; id=%u modo=auto", s_node_id);
+        led_init(&s_led, node_cfg_led_mode(), node_cfg_led_level(), millis());
+        log_line("ok flash limpa; id=%u modo=auto led=servico", s_node_id);
+        break;
+    case CMD_LED_MODE:
+        node_cfg_save_led_mode(cmd.led_mode);
+        led_set_mode(&s_led, cmd.led_mode, millis());
+        log_line("ok led=%s gravado", led_mode_name(cmd.led_mode));
+        break;
+    case CMD_LED_LEVEL:
+        node_cfg_save_led_level(cmd.led_level);
+        led_set_level(&s_led, cmd.led_level);
+        log_line("ok led brilho=%u%% gravado", s_led.level_pct);
         break;
     case CMD_INFO:
         print_info();
@@ -383,13 +421,11 @@ static void poll_commands()
         }
         else if (result == CMD_ERR_ARG)
         {
-            log_line("comando com argumento invalido; use: id N | papel "
-                     "auto|coletor|sensor | info | limpar");
+            log_line("comando com argumento invalido; use: %s", CMD_USAGE);
         }
         else if (result == CMD_ERR_UNKNOWN)
         {
-            log_line("comando desconhecido; use: id N | papel "
-                     "auto|coletor|sensor | info | limpar");
+            log_line("comando desconhecido; use: %s", CMD_USAGE);
         }
     }
 }
@@ -403,6 +439,7 @@ static void init_radio()
      * segue sem rádio. */
     if (!radio_init(CFG_CHANNEL))
     {
+        s_hw_fault = true;
         log_line("falha ao iniciar o ESP-NOW");
     }
 }
@@ -412,6 +449,7 @@ static void init_sensor()
 #if CFG_USE_SENSOR
     if (!hcsr04_init(CFG_PIN_TRIG, CFG_PIN_ECHO))
     {
+        s_hw_fault = true;
         log_line("falha ao iniciar o HC-SR04");
     }
 #endif
@@ -420,10 +458,11 @@ static void init_sensor()
 static void log_boot(const uint8_t mac[6])
 {
     log_line("boot papel=%s modo=%s no=N%02u mac=%02X:%02X:%02X:%02X:%02X:%02X "
-             "canal=%d fonte=%s escala=%u",
+             "canal=%d fonte=%s escala=%u led=%s brilho=%u%%",
              role_name(s_role.role), mode_name(s_role.mode), s_node_id, mac[0],
              mac[1], mac[2], mac[3], mac[4], mac[5], CFG_CHANNEL,
-             CFG_USE_SENSOR ? "hcsr04" : "simulada", CFG_TIME_SCALE);
+             CFG_USE_SENSOR ? "hcsr04" : "simulada", CFG_TIME_SCALE,
+             led_mode_name(s_led.mode), s_led.level_pct);
 }
 
 /* Este nó mede uma máquina agora? Precisa de número; o coletor só mede se
@@ -437,10 +476,37 @@ static bool measures()
     return is_sink() ? (CFG_SINK_MEASURES != 0) : true;
 }
 
+/* Atualiza o LED de estado: escolhe o estado, pede a cor ao core/led e só
+ * escreve no LED quando a cor muda (cada escrita ocupa o periférico RMT). */
+static void update_led()
+{
+    uint32_t real = millis();
+    bool link_ok;
+    led_status_t status;
+    led_rgb_t color;
+
+    if ((real - s_last_led_ms) < LED_POLL_MS)
+    {
+        return;
+    }
+    s_last_led_ms = real;
+    /* O coletor está ligado ao computador, então não depende de aviso de
+     * rádio; o sensor precisa ouvir o coletor. */
+    link_ok = is_sink() || sink_known(&s_link, real);
+    status = led_pick_status((s_node_id != 0), s_hw_fault, link_ok,
+                             (occ_state(&s_occ) == OCC_BUSY));
+    color = led_color(&s_led, status, real);
+    if ((color.red != s_led_last.red) || (color.green != s_led_last.green) ||
+        (color.blue != s_led_last.blue))
+    {
+        rgb_led_write(color.red, color.green, color.blue);
+        s_led_last = color;
+    }
+}
+
 void setup()
 {
     uint8_t mac[6];
-    uint32_t start_ms;
     occ_cfg_t cfg = OCC_CFG_DEFAULT;
 
     Serial.begin(115200);
@@ -448,17 +514,18 @@ void setup()
      * servidor parado): descarta o log em vez de atrasar o laço. Sem isso o
      * sinal de vida do N02 saiu a cada 18 s em vez de 15 s. */
     Serial.setTxTimeoutMs(0);
-    start_ms = millis();
-    /* USB nativa: espera o computador um instante, sem travar. */
-    while ((!Serial) && ((millis() - start_ms) < USB_WAIT_MS))
-    {
-        delay(10);
-    }
+    /* Não esperar a USB com "while (!Serial)": cada teste de !Serial sem
+     * conexão esvazia o FIFO de envio da USB, e repetido durante o primeiro
+     * contato com o computador deixou a serial muda depois de plugar o cabo
+     * (3 de 3 plugues mudos em 28/11/2026; sem o laço, 3 de 3 falaram). O que
+     * for impresso antes da conexão fica na fila do núcleo e sai ao abrir. */
 
     esp_read_mac(mac, ESP_MAC_WIFI_STA);
     s_node_id = load_id(mac);
     role_init(&s_role, node_cfg_mode(), usb_host_present());
     sink_init(&s_link);
+    rgb_led_init(CFG_PIN_RGB_LED);
+    led_init(&s_led, node_cfg_led_mode(), node_cfg_led_level(), millis());
 
     occ_init(&s_occ, &cfg);
     filter_init(&s_filter);
@@ -490,6 +557,7 @@ void loop()
     }
     drain_rx();
     send_beacon();
+    update_led();
 
     if (measures() && ((real - s_last_sample_ms) >= CFG_SAMPLE_MS))
     {

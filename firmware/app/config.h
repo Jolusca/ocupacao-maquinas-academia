@@ -41,6 +41,12 @@ static const cfg_default_id_t CFG_IDS_PADRAO[] = {
 #define CFG_PIN_TRIG 0
 #define CFG_PIN_ECHO 1
 
+/* --- LED de estado --- */
+
+/* LED RGB (WS2812) da própria placa. É um pino de boot (GPIO8), por isso o
+ * sensor não o usa; acionar o LED depois do boot é seguro. */
+#define CFG_PIN_RGB_LED 8
+
 /* --- Tempo --- */
 
 /* 1 = tempo real; 10 = demonstração 10x mais rápida. */

@@ -4,6 +4,8 @@
 Comandos (veja core/command.h):
   id N                          numero do no (1..99); fica gravado na flash
   papel auto|coletor|sensor     papel do no; fica gravado na flash
+  led off|servico|demo          LED de estado: apagado, so em servico (padrao) ou sempre; fica gravado
+  led brilho N                  brilho do LED de 1 a 100 (%); fica gravado
   info                          mostra a configuracao atual
   limpar                        apaga o que foi gravado (volta ao padrao)
 

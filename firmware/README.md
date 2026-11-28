@@ -10,8 +10,8 @@ O código é dividido em camadas para que a lógica seja testada no PC, sem plac
 
 | Pasta | O que tem | Precisa de placa? |
 |---|---|---|
-| `core/` | Lógica em C puro: quadro (`frame`), máquina de estados e filtro (`occupancy`), agendador de envio (`scheduler`) | Não |
-| `hal/` | Camada de hardware: sensor (`hcsr04`), rádio ESP-NOW (`radio`), serial e log (`serial_out`) e a distância simulada (`dist_fake.c`, C puro, também roda no PC) | Sim (exceto `dist_fake.c`) |
+| `core/` | Lógica em C puro: quadro (`frame`), máquina de estados e filtro (`occupancy`), agendador de envio (`scheduler`), papel e coletor (`link`), comandos da serial (`command`) e cor do LED de estado (`led`) | Não |
+| `hal/` | Camada de hardware: sensor (`hcsr04`), rádio ESP-NOW (`radio`), serial e log (`serial_out`), LED RGB da placa (`rgb_led`), configuração na flash (`node_config`) e a distância simulada (`dist_fake.c`, C puro, também roda no PC) | Sim (exceto `dist_fake.c`) |
 | `app/` | Programa principal (`app.ino`) e configuração (`config.h`) | Sim |
 | `tools/` | `build.sh` (compila e grava) e `le_serial.py` (lê o gateway no PC) | Não |
 | `test/` | Testes do `core/`, teste de integração dos cenários e vetores do quadro (`frames.txt`) | Não |
@@ -41,6 +41,33 @@ tools/build.sh upload /dev/ttyACM0   # compila e grava na placa
 ```
 
 O `arduino-cli` só compila a pasta do sketch, então o `build.sh` junta `app/`, `hal/` e `core/` em `build/sketch/`. Opções em `app/config.h`: canal (`CFG_CHANNEL`), MACs, `CFG_USE_SENSOR` (0 = distância simulada, 1 = HC-SR04), pinos do sensor e `CFG_TIME_SCALE` (acelera o relógio para demonstrar, por exemplo 10 = dez vezes mais rápido).
+
+## LED de estado
+
+A placa tem um LED RGB (WS2812, GPIO8). Em uma academia um LED aceso lembra uma câmera, ofusca e chama atenção, então **o padrão é ficar apagado** e só se mostrar quando alguém precisa dele. A decisão de cor e de quando acender está em `core/led.c` (testada no PC); `hal/rgb_led.cpp` só acende.
+
+| Modo | O que faz |
+|---|---|
+| `led servico` (padrão) | Nos **5 minutos** depois de ligar o nó (ou depois do comando `led servico`) mostra o estado completo, para quem instala conferir que o nó está vivo. Depois disso só os **problemas** aparecem, em lampejos de 0,15 s a cada 3 s. |
+| `led demo` | Mostra o estado **o tempo todo** (para a apresentação). |
+| `led off` | Sempre apagado. |
+
+| Estado | Cor e padrão |
+|---|---|
+| livre | verde, fixo |
+| ocupada | vermelho, pulso lento (1,5 s aceso, 0,5 s apagado) |
+| coletor perdido (sensor que não ouve o coletor) | âmbar, piscando (0,25 s) |
+| sem número de nó | magenta, piscando (0,25 s) |
+| falha (rádio ou sensor não iniciou) | vermelho, piscando rápido (0,1 s) |
+
+O padrão de piscar também distingue os estados, para quem não separa verde de vermelho. O brilho padrão é de 8% (`led brilho N`, de 1 a 100). Modo e brilho ficam gravados na flash; `limpar` volta ao padrão. O chip do LED consome cerca de 1 mA mesmo apagado, o que importa na fase de bateria.
+
+```
+python3 tools/config_no.py led demo        # LED sempre mostrando o estado
+python3 tools/config_no.py led servico     # reabre a janela de 5 minutos
+python3 tools/config_no.py led brilho 20   # 20% do brilho máximo
+python3 tools/config_no.py led off         # apaga
+```
 
 ## Ler a serial do gateway (no PC)
 

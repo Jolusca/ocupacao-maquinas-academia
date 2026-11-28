@@ -33,6 +33,42 @@ int main(void)
     CHECK_INT(cmd_parse("papel gateway", &c), CMD_ERR_ARG);
     CHECK_INT(cmd_parse("papel", &c), CMD_ERR_ARG);
 
+    TEST("led: off, servico e demo");
+    CHECK_INT(cmd_parse("led off", &c), CMD_OK);
+    CHECK_INT(c.kind, CMD_LED_MODE);
+    CHECK_INT(c.led_mode, LED_MODE_OFF);
+    CHECK_INT(cmd_parse("led servico", &c), CMD_OK);
+    CHECK_INT(c.led_mode, LED_MODE_SERVICE);
+    CHECK_INT(cmd_parse("led demo", &c), CMD_OK);
+    CHECK_INT(c.led_mode, LED_MODE_DEMO);
+    CHECK_INT(cmd_parse("led ligado", &c), CMD_ERR_ARG);
+    CHECK_INT(cmd_parse("led", &c), CMD_ERR_ARG);
+    CHECK_INT(cmd_parse("led off agora", &c), CMD_ERR_ARG);
+
+    TEST("led brilho: de 1 a 100");
+    CHECK_INT(cmd_parse("led brilho 20", &c), CMD_OK);
+    CHECK_INT(c.kind, CMD_LED_LEVEL);
+    CHECK_INT(c.led_level, 20);
+    CHECK_INT(cmd_parse("led brilho 1", &c), CMD_OK);
+    CHECK_INT(cmd_parse("led brilho 100", &c), CMD_OK);
+    CHECK_INT(c.led_level, 100);
+    CHECK_INT(cmd_parse("led brilho 0", &c), CMD_ERR_ARG);
+    CHECK_INT(cmd_parse("led brilho 101", &c), CMD_ERR_ARG);
+    CHECK_INT(cmd_parse("led brilho -5", &c), CMD_ERR_ARG);
+    CHECK_INT(cmd_parse("led brilho abc", &c), CMD_ERR_ARG);
+    CHECK_INT(cmd_parse("led brilho", &c), CMD_ERR_ARG);
+    CHECK_INT(cmd_parse("led brilho 1000", &c), CMD_ERR_ARG);
+    CHECK_INT(cmd_parse("led brilho 99999999999999999999", &c), CMD_ERR_ARG);
+    CHECK_INT(cmd_parse("led intensidade 20", &c), CMD_ERR_ARG);
+
+    TEST("led: so minusculas e comando que falha nao altera a estrutura");
+    CHECK_INT(cmd_parse("LED off", &c), CMD_ERR_UNKNOWN);
+    c.kind = CMD_INFO;
+    c.led_level = 42;
+    CHECK_INT(cmd_parse("led brilho 0", &c), CMD_ERR_ARG);
+    CHECK_INT(c.kind, CMD_INFO);
+    CHECK_INT(c.led_level, 42);
+
     TEST("info e limpar");
     CHECK_INT(cmd_parse("info", &c), CMD_OK);
     CHECK_INT(c.kind, CMD_INFO);

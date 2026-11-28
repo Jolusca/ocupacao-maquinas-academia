@@ -44,7 +44,7 @@ O `arduino-cli` só compila a pasta do sketch, então o `build.sh` junta `app/`,
 
 ## LED de estado
 
-A placa tem um LED RGB (WS2812, GPIO8). Em uma academia um LED aceso lembra uma câmera, ofusca e chama atenção, então **o padrão é ficar apagado** e só se mostrar quando alguém precisa dele. A decisão de cor e de quando acender está em `core/led.c` (testada no PC); `hal/rgb_led.cpp` só acende.
+A placa tem um LED RGB (WS2812, GPIO8). Em uma academia um LED aceso lembra uma câmera, ofusca e chama atenção, então ele **fica apagado em operação normal** e só se mostra quando alguém precisa dele: o modo padrão (serviço) mostra o estado completo por 5 minutos depois de ligar e, depois disso, só os problemas. A decisão de cor e de quando acender está em `core/led.c` (testada no PC); `hal/rgb_led.cpp` só acende.
 
 | Modo | O que faz |
 |---|---|
@@ -60,7 +60,7 @@ A placa tem um LED RGB (WS2812, GPIO8). Em uma academia um LED aceso lembra uma 
 | sem número de nó | magenta, piscando (0,25 s) |
 | falha (rádio ou sensor não iniciou) | vermelho, piscando rápido (0,1 s) |
 
-O padrão de piscar também distingue os estados, para quem não separa verde de vermelho. O brilho padrão é de 8% (`led brilho N`, de 1 a 100). Modo e brilho ficam gravados na flash; `limpar` volta ao padrão. O chip do LED consome cerca de 1 mA mesmo apagado, o que importa na fase de bateria.
+O padrão de piscar também distingue os estados, para quem não separa verde de vermelho. O brilho padrão é de 8% (`led brilho N`, de 1 a 100). Modo e brilho ficam gravados na flash. Para voltar ao padrão de produção use `led servico` e `led brilho 8`; o comando `limpar` também volta ao padrão, mas **apaga toda a configuração gravada, inclusive o número do nó**. O chip do LED consome cerca de 1 mA mesmo apagado, o que importa na fase de bateria.
 
 ```
 python3 tools/config_no.py led demo        # LED sempre mostrando o estado

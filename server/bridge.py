@@ -89,6 +89,7 @@ class MongoSink:
     def __init__(self, db):
         self._nos = db["nodes"]
         self._telemetria = db["telemetry"]
+        self._db = db  # a coleção "routines" só é aberta quando a API pede as rotinas
 
     @classmethod
     def do_ambiente(cls):
@@ -124,6 +125,10 @@ class MongoSink:
     def ler_nos(self):
         # Os documentos de "nodes" (um por nó), para a ponte retomar o estado ao reiniciar.
         return list(self._nos.find({}, {"_id": 0}))
+
+    def ler_rotinas(self):
+        # As rotinas (fichas) que o professor cadastrou na coleção "routines" (usado pela API).
+        return list(self._db["routines"].find({}, {"_id": 0}))
 
     def historico(self, node, limite=50):
         # Últimas mudanças de estado do nó, da mais recente para a mais antiga (usado pela API).
@@ -328,7 +333,7 @@ def main():
             log(f"estado anterior carregado do banco: {n} nó(s)")
     if not args.sem_api:
         servidor = criar_servidor(rastreador, args.api_host, args.api_porta,
-                                  getattr(sink, "historico", None))
+                                  getattr(sink, "historico", None), getattr(sink, "ler_rotinas", None))
         threading.Thread(target=servidor.serve_forever, daemon=True).start()
         log(f"API em http://{args.api_host}:{args.api_porta}/machines")
     linhas = linhas_simuladas() if args.simular else linhas_serial(args.porta, args.silencio)

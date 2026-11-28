@@ -11,7 +11,7 @@ typedef struct
 
 static const led_look_t LED_LOOKS[LED_STATUS_COUNT] = {
     [LED_STATUS_FREE] = { { 0u, 255u, 0u }, 0u, 0u },
-    [LED_STATUS_BUSY] = { { 255u, 0u, 0u }, 2000u, 1500u },
+    [LED_STATUS_BUSY] = { { 255u, 0u, 0u }, 4000u, 3000u },
     [LED_STATUS_LINK_LOST] = { { 255u, 120u, 0u }, 500u, 250u },
     [LED_STATUS_NO_ID] = { { 255u, 0u, 255u }, 500u, 250u },
     [LED_STATUS_FAULT] = { { 255u, 0u, 0u }, 200u, 100u },

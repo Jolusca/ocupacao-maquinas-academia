@@ -48,15 +48,15 @@ int main(void)
     color = color_at(LED_MODE_DEMO, LED_STATUS_FREE, 987654u);
     CHECK_INT(color.green, 255);
 
-    TEST("demonstracao: ocupada fica vermelha e pulsa (1,5 s aceso, 0,5 s "
+    TEST("demonstracao: ocupada fica vermelha e pulsa devagar (3 s aceso, 1 s "
          "apagado)");
     color = color_at(LED_MODE_DEMO, LED_STATUS_BUSY, 0u);
     CHECK_INT(color.red, 255);
     CHECK_INT(color.green, 0);
-    CHECK(!is_black(color_at(LED_MODE_DEMO, LED_STATUS_BUSY, 1499u)));
-    CHECK(is_black(color_at(LED_MODE_DEMO, LED_STATUS_BUSY, 1500u)));
-    CHECK(is_black(color_at(LED_MODE_DEMO, LED_STATUS_BUSY, 1999u)));
-    CHECK(!is_black(color_at(LED_MODE_DEMO, LED_STATUS_BUSY, 2000u)));
+    CHECK(!is_black(color_at(LED_MODE_DEMO, LED_STATUS_BUSY, 2999u)));
+    CHECK(is_black(color_at(LED_MODE_DEMO, LED_STATUS_BUSY, 3000u)));
+    CHECK(is_black(color_at(LED_MODE_DEMO, LED_STATUS_BUSY, 3999u)));
+    CHECK(!is_black(color_at(LED_MODE_DEMO, LED_STATUS_BUSY, 4000u)));
 
     TEST("demonstracao: coletor perdido e ambar piscando; sem numero e "
          "magenta piscando");

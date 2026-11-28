@@ -55,7 +55,7 @@ A placa tem um LED RGB (WS2812, GPIO8). Em uma academia um LED aceso lembra uma 
 | Estado | Cor e padrão |
 |---|---|
 | livre | verde, fixo |
-| ocupada | vermelho, pulso lento (1,5 s aceso, 0,5 s apagado) |
+| ocupada | vermelho, pulso lento (3 s aceso, 1 s apagado) |
 | coletor perdido (sensor que não ouve o coletor) | âmbar, piscando (0,25 s) |
 | sem número de nó | magenta, piscando (0,25 s) |
 | falha (rádio ou sensor não iniciou) | vermelho, piscando rápido (0,1 s) |

@@ -85,6 +85,22 @@ class TelaSink:
               f"seq={n['seq']}, {situacao}{marca}", flush=True)
 
 
+class SinkComTela:
+    # Grava no destino de verdade (o Mongo) e também imprime a linha de cada quadro, igual ao
+    # --dry-run. Assim o log da ponte serve de registro de testes longos (seq, offline, mudanças
+    # de estado) mesmo gravando no banco. O resto do destino (histórico, rotinas...) passa direto.
+    def __init__(self, destino, tela=None):
+        self._destino = destino
+        self._tela = tela if tela is not None else TelaSink()
+
+    def aplicar(self, a: Atualizacao):
+        self._tela.aplicar(a)
+        self._destino.aplicar(a)
+
+    def __getattr__(self, nome):
+        return getattr(self._destino, nome)
+
+
 class MongoSink:
     def __init__(self, db):
         self._nos = db["nodes"]
@@ -325,7 +341,7 @@ def main():
         ok, msg = MongoSink.do_ambiente().testar()
         print(msg)
         raise SystemExit(0 if ok else 1)
-    sink = TelaSink() if args.dry_run else MongoSink.do_ambiente()
+    sink = TelaSink() if args.dry_run else SinkComTela(MongoSink.do_ambiente())
     rastreador = RastreadorNos(args.offline_apos, ler_nomes(args.nome))
     if not args.simular:  # a simulação sempre começa do zero
         n = carregar_estado_anterior(sink, rastreador)

@@ -2,6 +2,7 @@
 # Rode na raiz do repositório (pasta ocupacao-maquinas-academia):
 # python3 -m unittest server.test_bridge -v
 
+import io
 import unittest
 from datetime import datetime, timedelta, timezone
 from itertools import islice
@@ -9,6 +10,7 @@ from unittest.mock import patch
 
 from server.bridge import (
     MongoSink,
+    SinkComTela,
     carregar_estado_anterior,
     executar,
     linhas_serial,
@@ -480,6 +482,50 @@ class MontarUriTests(unittest.TestCase):
     def test_sem_credenciais_pede_o_env(self):
         with self.assertRaises(SystemExit):
             montar_uri({})
+
+
+class SinkComTelaTests(unittest.TestCase):
+    # Gravando no Mongo, a ponte também imprime a linha de cada quadro: é o registro que o
+    # roteiro do teste prolongado analisa depois.
+    class Destino:
+        def __init__(self):
+            self.recebidas = []
+            self.historico = "histórico do banco"
+
+        def aplicar(self, atualizacao):
+            self.recebidas.append(atualizacao)
+
+    class Tela:
+        def __init__(self):
+            self.recebidas = []
+
+        def aplicar(self, atualizacao):
+            self.recebidas.append(atualizacao)
+
+    def setUp(self):
+        self.destino = self.Destino()
+        self.tela = self.Tela()
+        self.sink = SinkComTela(self.destino, self.tela)
+
+    def test_a_atualizacao_vai_para_o_destino_e_para_a_tela(self):
+        atualizacao = object()
+        self.sink.aplicar(atualizacao)
+        self.assertEqual(self.destino.recebidas, [atualizacao])
+        self.assertEqual(self.tela.recebidas, [atualizacao])
+
+    def test_o_resto_do_destino_continua_acessivel(self):
+        self.assertEqual(self.sink.historico, "histórico do banco")
+
+    def test_o_que_o_destino_nao_tem_continua_ausente(self):
+        self.assertIsNone(getattr(self.sink, "ler_rotinas", None))
+
+    def test_imprime_a_linha_do_quadro_no_formato_do_dry_run(self):
+        rastreador = RastreadorNos()
+        sink = SinkComTela(self.Destino())
+        saida = io.StringIO()
+        with patch("sys.stdout", saida):
+            executar(["N02,1,17"], rastreador, sink, relogio=lambda: T0)
+        self.assertRegex(saida.getvalue(), r"\d\d:\d\d:\d\d N02 .*: OCUPADA, seq=17, online")
 
 
 if __name__ == "__main__":

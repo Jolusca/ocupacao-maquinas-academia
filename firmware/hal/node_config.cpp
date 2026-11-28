@@ -85,6 +85,7 @@ void node_cfg_save_led_mode(led_mode_t mode)
     Preferences prefs;
 
     prefs.begin(NAMESPACE, false);
+    /* Cast: led_mode_t tem só três valores (0 a 2), que cabem em uint8_t. */
     prefs.putUChar(KEY_LED_MODE, (uint8_t)mode);
     prefs.end();
 }

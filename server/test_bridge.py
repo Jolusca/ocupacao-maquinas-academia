@@ -399,6 +399,11 @@ class MongoSinkTests(unittest.TestCase):
         sink = MongoSink({"nodes": ColecaoComHistorico(docs), "telemetry": self.tel})
         self.assertEqual(sink.ler_nos(), docs)
 
+    def test_ler_rotinas_devolve_os_documentos_de_routines(self):
+        docs = [{"id": "ficha", "nome": "Ficha", "treinos": []}]
+        sink = MongoSink({"nodes": self.nos, "telemetry": self.tel, "routines": ColecaoComHistorico(docs)})
+        self.assertEqual(sink.ler_rotinas(), docs)
+
     def test_carregar_estado_anterior_usa_o_que_esta_no_banco(self):
         docs = [{"node": 2, "name": "maquina_2", "state": 1, "seq": 3,
                  "last_seen": datetime(2026, 11, 27, 14, 0, 0), "online": True}]

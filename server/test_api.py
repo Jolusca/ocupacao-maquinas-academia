@@ -146,5 +146,78 @@ class HistoricoMongoTests(unittest.TestCase):
         self.assertEqual(tel.consulta, ({"node": 2}, {"_id": 0}))  # sem o ObjectId
 
 
+class RotinasEConsultaTests(unittest.TestCase):
+    # Rotas /routines e /recommendation, com a rotina de exemplo e o estado das máquinas na memória.
+    def setUp(self):
+        self.r = RastreadorNos()
+        agora = datetime.now(timezone.utc)
+        self.r.receber(Frame(1, 1, 1), agora)  # nó 1 ocupado
+        self.r.receber(Frame(2, 0, 1), agora)  # nó 2 livre
+        self.servidor = criar_servidor(self.r, "127.0.0.1", 0)
+        self.base = f"http://127.0.0.1:{self.servidor.server_address[1]}"
+        threading.Thread(target=self.servidor.serve_forever, daemon=True).start()
+
+    def tearDown(self):
+        self.servidor.shutdown()
+        self.servidor.server_close()
+
+    def test_lista_de_rotinas(self):
+        codigo, corpo, _ = pedir(f"{self.base}/routines")
+        self.assertEqual(codigo, 200)
+        self.assertIn("ficha-iniciante", [r["id"] for r in corpo])
+
+    def test_uma_rotina(self):
+        codigo, corpo, _ = pedir(f"{self.base}/routines/ficha-iniciante")
+        self.assertEqual(codigo, 200)
+        self.assertEqual([t["nome"] for t in corpo["treinos"]], ["A", "B"])
+        self.assertEqual(corpo["treinos"][0]["exercicios"][0]["ordem_fixa"], True)
+        self.assertEqual(pedir(f"{self.base}/routines/nao-existe")[0], 404)
+
+    def test_recomendacao_pula_o_flexivel_ocupado(self):
+        # Treino B: 1 Leg press (nó 2, subst. 1, fixo) e 2 Extensora (nó 1, subst. 2, flexível).
+        codigo, corpo, _ = pedir(f"{self.base}/recommendation?rotina=ficha-iniciante&treino=B")
+        self.assertEqual(codigo, 200)
+        self.assertEqual(corpo["motivo"], "primeira_livre")
+        self.assertEqual(corpo["recomendacao"]["maquina"], 2)
+        self.assertEqual((corpo["rotina"], corpo["treino"], corpo["feitos"]), ("ficha-iniciante", "B", []))
+
+    def test_recomendacao_com_feitos(self):
+        codigo, corpo, _ = pedir(f"{self.base}/recommendation?rotina=ficha-iniciante&treino=B&feitos=1")
+        self.assertEqual(codigo, 200)
+        self.assertEqual(corpo["recomendacao"]["ordem"], 2)
+        self.assertEqual(corpo["recomendacao"]["maquina"], 2)  # extensora: nó 1 ocupado, substituta 2 livre
+
+    def test_treino_concluido(self):
+        _, corpo, _ = pedir(f"{self.base}/recommendation?rotina=ficha-iniciante&treino=B&feitos=1,2")
+        self.assertEqual(corpo["motivo"], "treino_concluido")
+        self.assertIsNone(corpo["recomendacao"])
+
+    def test_pedidos_invalidos(self):
+        self.assertEqual(pedir(f"{self.base}/recommendation")[0], 400)
+        self.assertEqual(pedir(f"{self.base}/recommendation?rotina=ficha-iniciante")[0], 400)
+        self.assertEqual(pedir(f"{self.base}/recommendation?rotina=ficha-iniciante&treino=B&feitos=a,b")[0], 400)
+        self.assertEqual(pedir(f"{self.base}/recommendation?rotina=ficha-iniciante&treino=B&feitos=-1")[0], 400)
+        self.assertEqual(pedir(f"{self.base}/recommendation?rotina=nao-existe&treino=A")[0], 404)
+        self.assertEqual(pedir(f"{self.base}/recommendation?rotina=ficha-iniciante&treino=Z")[0], 404)
+
+    def test_rotas_antigas_continuam(self):
+        self.assertEqual(pedir(f"{self.base}/health")[1], {"ok": True})
+        self.assertEqual([m["node"] for m in pedir(f"{self.base}/machines")[1]], [1, 2])
+
+    def test_rotinas_vem_do_mongo_quando_ha(self):
+        rotina = {"id": "do-professor", "nome": "Ficha do professor", "treinos": [
+            {"nome": "A", "exercicios": [{"ordem": 1, "nome": "Supino", "maquina": 2}]}]}
+        srv = criar_servidor(self.r, "127.0.0.1", 0, None, lambda: [rotina])
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            base = f"http://127.0.0.1:{srv.server_address[1]}"
+            self.assertEqual([r["id"] for r in pedir(f"{base}/routines")[1]], ["do-professor"])
+            _, corpo, _ = pedir(f"{base}/recommendation?rotina=do-professor&treino=A")
+            self.assertEqual(corpo["recomendacao"]["maquina"], 2)
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+
 if __name__ == "__main__":
     unittest.main()

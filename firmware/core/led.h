@@ -18,7 +18,7 @@
  * Cores e padrões (o padrão distingue os estados também para quem não separa
  * verde de vermelho):
  *   livre         verde, fixo
- *   ocupada       vermelho, pulso lento (1,5 s aceso, 0,5 s apagado)
+ *   ocupada       vermelho, pulso lento (3 s aceso, 1 s apagado)
  *   coletor       âmbar, piscando (0,25 s)
  *   perdido
  *   sem número    magenta, piscando (0,25 s)

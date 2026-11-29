@@ -28,6 +28,7 @@ extern "C"
 #include "link.h"
 #include "occupancy.h"
 #include "scheduler.h"
+#include "sensor_health.h"
 }
 #include "dist_fake.h"
 #include "hcsr04.h"
@@ -85,6 +86,8 @@ static bool s_hw_fault = false; /* o rádio ou o sensor não iniciou */
 static const char *s_reset_reason = "?"; /* por que o chip reiniciou da última vez */
 static uint32_t s_last_echo_ms = 0;      /* millis() da última leitura com eco */
 static bool s_echo_seen = false;         /* já houve alguma leitura com eco? */
+static sensor_health_t s_sensor;         /* o sensor sobe o ECHO? (core/sensor_health) */
+static bool s_sensor_absent = false;     /* sensor sem pulso por mais de 30 s */
 
 /* Versão gravada: tools/build.sh passa -DFW_GIT_RAW=<commit>[-dirty] (sem aspas, para não
  * depender de como o arduino-cli trata aspas) e aqui vira texto. Sem ela (compilação à mão)
@@ -351,6 +354,17 @@ static uint8_t load_id(const uint8_t mac[6])
     return (id != 0) ? id : default_id(mac);
 }
 
+/* Estado do sensor para o `info`: simulado (sem HC-SR04), AUSENTE (sem pulso no ECHO por mais de
+ * 30 s) ou ok. */
+static const char *sensor_text()
+{
+    if (!CFG_USE_SENSOR)
+    {
+        return "simulado";
+    }
+    return s_sensor_absent ? "AUSENTE" : "ok";
+}
+
 static void print_info()
 {
     uint8_t mac[6];
@@ -387,14 +401,14 @@ static void print_info()
      * fio do ECHO solto ou nada na frente). */
     if (s_echo_seen)
     {
-        log_reply("fw=%s reset=%s up=%" PRIu32 " eco=ha %" PRIu32 " s", FW_GIT,
-                 s_reset_reason, millis() / 1000u,
-                 (millis() - s_last_echo_ms) / 1000u);
+        log_reply("fw=%s reset=%s up=%" PRIu32 " eco=ha %" PRIu32 " s sensor=%s",
+                  FW_GIT, s_reset_reason, millis() / 1000u,
+                  (millis() - s_last_echo_ms) / 1000u, sensor_text());
     }
     else
     {
-        log_reply("fw=%s reset=%s up=%" PRIu32 " eco=nunca", FW_GIT,
-                 s_reset_reason, millis() / 1000u);
+        log_reply("fw=%s reset=%s up=%" PRIu32 " eco=nunca sensor=%s", FW_GIT,
+                  s_reset_reason, millis() / 1000u, sensor_text());
     }
 }
 
@@ -543,6 +557,38 @@ static bool measures()
     return is_sink() ? (CFG_SINK_MEASURES != 0) : true;
 }
 
+/* Sensor desconectado: sem nenhum pulso no ECHO por mais de 30 s. Só vale enquanto este nó
+ * mede; quando deixa de medir (sem número, coletor sem CFG_SINK_MEASURES) a contagem
+ * recomeça, para um nó que volta a medir não acusar ausência por ter ficado parado. O aviso
+ * sai no log nas duas mudanças e o LED mostra falha (vermelho piscando). */
+static void update_sensor_health(uint32_t real)
+{
+    bool absent;
+
+    if (!measures())
+    {
+        sensor_health_init(&s_sensor, real);
+        absent = false;
+    }
+    else
+    {
+        absent = sensor_health_absent(&s_sensor, real);
+    }
+    if (absent != s_sensor_absent)
+    {
+        s_sensor_absent = absent;
+        if (absent)
+        {
+            log_line("sensor AUSENTE: o ECHO nao sobe ha mais de %u s (fio solto?)",
+                     SENSOR_ABSENT_MS / 1000u);
+        }
+        else
+        {
+            log_line("sensor voltou: o ECHO subiu de novo");
+        }
+    }
+}
+
 /* Atualiza o LED de estado: escolhe o estado, pede a cor ao core/led e só
  * escreve no LED quando a cor muda (cada escrita ocupa o periférico RMT). */
 static void update_led()
@@ -560,7 +606,7 @@ static void update_led()
     /* O coletor está ligado ao computador, então não depende de aviso de
      * rádio; o sensor precisa ouvir o coletor. */
     link_ok = is_sink() || sink_known(&s_link, real);
-    status = led_pick_status((s_node_id != 0), s_hw_fault, link_ok,
+    status = led_pick_status((s_node_id != 0), (s_hw_fault || s_sensor_absent), link_ok,
                              (occ_state(&s_occ) == OCC_BUSY));
     color = led_color(&s_led, status, real);
     if ((color.red != s_led_last.red) || (color.green != s_led_last.green) ||
@@ -602,6 +648,7 @@ void setup()
 
     init_radio();
     init_sensor();
+    sensor_health_init(&s_sensor, millis());
     log_boot(mac);
     if (s_node_id == 0)
     {
@@ -638,8 +685,10 @@ void loop()
         s_last_sample_ms = real;
 #if CFG_USE_SENSOR
         s_dist_cm = dist_hcsr04_read(now);
+        sensor_health_note(&s_sensor, real, hcsr04_pulse_seen());
 #else
         s_dist_cm = dist_fake_read(now);
+        sensor_health_note(&s_sensor, real, true);
 #endif
         if (s_dist_cm >= 0)
         {
@@ -669,6 +718,8 @@ void loop()
         s_last_warn_ms = real;
         log_line("sem numero de no: envie o comando 'id N'");
     }
+
+    update_sensor_health(real);
 
     if ((real - s_last_log_ms) >= CFG_LOG_MS)
     {

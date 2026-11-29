@@ -15,6 +15,11 @@ bool hcsr04_init(int trig_pin, int echo_pin);
 /* Distância de 2 a 400 cm, ou -1 se não houve eco ou ficou fora da faixa. */
 int16_t hcsr04_measure_cm(void);
 
+/* A ultima medida viu o ECHO subir? Um HC-SR04 vivo sobe o ECHO depois de cada disparo, mesmo sem
+ * nenhum alvo (o pulso fica alto ~38 ms e passa do tempo limite: a distancia sai -1, mas a subida
+ * foi vista). Sensor desconectado nunca sobe o ECHO. Veja core/sensor_health. */
+bool hcsr04_pulse_seen(void);
+
 /* Mesma assinatura de dist_fake_read(): o programa principal escolhe uma das
  * duas e não precisa saber qual é. Devolve valor < 0 se a leitura é inválida.
  */

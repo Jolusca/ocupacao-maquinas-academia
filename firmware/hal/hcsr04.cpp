@@ -30,6 +30,7 @@ static volatile bool s_got_fall = false;
 
 static uint32_t s_last_ms = 0;
 static int16_t s_last_cm = -1;
+static bool s_last_pulse = false; /* a ultima medida viu o ECHO subir? */
 
 /* Interrupção nas duas bordas do ECHO: guarda quando o pulso subiu e quando
  * desceu. Roda em contexto de interrupção: curta, sem Serial. A descida só vale
@@ -103,9 +104,12 @@ int16_t hcsr04_measure_cm(void)
         delay(1);
     }
 
+    /* Se o ECHO subiu, o sensor esta vivo, mesmo que nao haja eco valido. */
+    s_last_pulse = s_got_rise;
+
     if (!s_got_fall)
     {
-        /* Sem eco: nada na frente. */
+        /* Sem eco: nada na frente (ou sensor ausente: ver hcsr04_pulse_seen). */
         s_last_cm = -1;
         return s_last_cm;
     }
@@ -124,6 +128,11 @@ int16_t hcsr04_measure_cm(void)
         s_last_cm = -1;
     }
     return s_last_cm;
+}
+
+bool hcsr04_pulse_seen(void)
+{
+    return s_last_pulse;
 }
 
 int16_t dist_hcsr04_read(uint32_t now_ms)

@@ -71,6 +71,9 @@ class RastreadorNos:
                 elif visto.tzinfo is None:
                     visto = visto.replace(tzinfo=timezone.utc)  # o pymongo devolve sem fuso (UTC)
                 self._nos[node] = {"state": state, "seq": seq, "last_seen": visto, "online": False}
+                nome = d.get("name")
+                if node not in self._nomes and isinstance(nome, str) and nome:
+                    self._nomes[node] = nome  # sem --nome, mantém o que já está no banco
                 carregados += 1
         return carregados
 

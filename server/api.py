@@ -15,15 +15,28 @@
 # e, senão, da memória.
 
 import json
+import re
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 from server.recomendacao import recomendar
 from server.rotinas import carregar_rotinas
 
 LIMITE_PADRAO = 50
 LIMITE_MAXIMO = 500
+LIMITE_FEITOS = 50  # exercícios por treino que a consulta pode listar em "feitos"
+TEMPO_LIMITE_CONEXAO_S = 10  # uma conexão que não manda o pedido a tempo é fechada
+# Só dígitos ASCII e poucos: str.isdigit() aceita "²" e "١", e int() quebra neles ou em números gigantes.
+_INTEIRO = re.compile(r"[0-9]{1,6}")
+
+
+def _inteiro_positivo(texto):
+    # out: o número (> 0) ou None se o texto não for um inteiro ASCII de até 6 dígitos.
+    if texto is None or not _INTEIRO.fullmatch(texto):
+        return None
+    valor = int(texto)
+    return valor if valor > 0 else None
 
 
 def _para_json(valor):
@@ -37,18 +50,32 @@ def _lista_de_inteiros(texto):
     if not texto.strip():
         return []
     itens = [t.strip() for t in texto.split(",")]
-    return [int(t) for t in itens] if all(t.isdigit() and int(t) > 0 for t in itens) else None
+    if len(itens) > LIMITE_FEITOS:
+        return None
+    numeros = [_inteiro_positivo(t) for t in itens]
+    return numeros if all(n is not None for n in numeros) else None
 
 
-def criar_servidor(rastreador, host="127.0.0.1", porta=8000, fonte_historico=None, fonte_rotinas=None):
+def criar_servidor(rastreador, host="127.0.0.1", porta=8000, fonte_historico=None, fonte_rotinas=None,
+                   avisar=None):
     # fonte_historico(node, limite) -> lista de documentos; padrão: a memória do rastreador.
     # fonte_rotinas() -> lista de documentos de rotina (o Mongo); sem ela, vale o arquivo de exemplo.
+    # avisar(texto): para onde vão os avisos sobre as rotinas (cada aviso novo uma vez só).
     historico = fonte_historico or rastreador.historico
 
+    ultimo_aviso = [None]
+
+    def avisar_uma_vez(texto):
+        if avisar is not None and texto != ultimo_aviso[0]:
+            ultimo_aviso[0] = texto
+            avisar(texto)
+
     def rotinas():
-        return carregar_rotinas(fonte_rotinas)
+        return carregar_rotinas(fonte_rotinas, avisar=avisar_uma_vez)
 
     class Handler(BaseHTTPRequestHandler):
+        timeout = TEMPO_LIMITE_CONEXAO_S
+
         def _enviar(self, codigo, corpo):
             dados = json.dumps(corpo, default=_para_json, ensure_ascii=False).encode("utf-8")
             self.send_response(codigo)
@@ -66,26 +93,50 @@ def criar_servidor(rastreador, host="127.0.0.1", porta=8000, fonte_historico=Non
             self.end_headers()
 
         def do_GET(self):
+            try:
+                self._rotear()
+            except (BrokenPipeError, ConnectionResetError):
+                pass  # o cliente foi embora antes da resposta
+            except Exception:
+                # Uma rota com defeito não pode deixar o cliente sem resposta (nem encher o log da
+                # ponte com traceback): responde 500 em JSON.
+                try:
+                    self._enviar(500, {"erro": "erro interno"})
+                except OSError:
+                    pass
+
+        def _metodo_nao_permitido(self):
+            dados = json.dumps({"erro": "só GET"}).encode("utf-8")
+            self.send_response(405)
+            self.send_header("Allow", "GET, OPTIONS")
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(dados)))
+            self.end_headers()
+            self.wfile.write(dados)
+
+        do_POST = do_PUT = do_PATCH = do_DELETE = _metodo_nao_permitido
+
+        def _rotear(self):
             url = urlparse(self.path)
-            partes = [p for p in url.path.split("/") if p]
+            partes = [unquote(p) for p in url.path.split("/") if p]
 
             if partes == ["health"]:
                 return self._enviar(200, {"ok": True})
             if partes == ["machines"]:
                 return self._enviar(200, rastreador.snapshot())
 
-            if len(partes) in (2, 3) and partes[0] == "machines" and partes[1].isdigit():
-                node = int(partes[1])
+            if len(partes) in (2, 3) and partes[0] == "machines" and _inteiro_positivo(partes[1]):
+                node = _inteiro_positivo(partes[1])
                 if len(partes) == 2:
                     for doc in rastreador.snapshot():
                         if doc["node"] == node:
                             return self._enviar(200, doc)
                     return self._enviar(404, {"erro": "nó desconhecido"})
                 if partes[2] == "history":
-                    pedido = parse_qs(url.query).get("limit", [str(LIMITE_PADRAO)])[0]
-                    if not pedido.isdigit() or int(pedido) < 1:
+                    pedido = _inteiro_positivo(parse_qs(url.query).get("limit", [str(LIMITE_PADRAO)])[0])
+                    if pedido is None:
                         return self._enviar(400, {"erro": "limit deve ser um inteiro positivo"})
-                    limite = min(int(pedido), LIMITE_MAXIMO)
+                    limite = min(pedido, LIMITE_MAXIMO)
                     try:
                         return self._enviar(200, historico(node, limite))
                     except Exception:

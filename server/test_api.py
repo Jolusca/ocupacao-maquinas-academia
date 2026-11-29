@@ -88,7 +88,8 @@ class ApiTests(unittest.TestCase):
         req = urllib.request.Request(f"{self.base}/machines", data=b"{}", method="POST")
         with self.assertRaises(urllib.error.HTTPError) as erro:
             urllib.request.urlopen(req, timeout=5)
-        self.assertEqual(erro.exception.code, 501)  # POST não é suportado
+        with erro.exception:  # fecha a resposta de erro
+            self.assertEqual(erro.exception.code, 405)  # POST não é permitido (JSON, não HTML)
 
     def test_falha_da_fonte_de_historico_vira_503(self):
         def quebrada(node, limite):

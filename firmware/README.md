@@ -20,11 +20,11 @@ O código é dividido em camadas para que a lógica seja testada no PC, sem plac
 
 ```
 cd firmware
-make test      # compila e roda test_frame, test_occupancy e test_scheduler
+make test      # compila e roda os 7 testes (frame, occupancy, scheduler, link, command, led e cenarios)
 make clean
 ```
 
-O `test_cenarios` junta o roteiro simulado (`hal/dist_fake.c`) com o `core/` e confere quando o estado muda (ocupa em ~25 s e libera em ~182 s). Precisa de `gcc` e `make` (no Windows, use o WSL ou o MSYS2). Os `.c` de `core/` começam como *stubs* e os testes **falham de propósito**: o trabalho é implementar até aparecer `TODOS OS TESTES PASSARAM`. Não altere os testes para fazê-los passar.
+O `test_cenarios` junta o roteiro simulado (`hal/dist_fake.c`) com o `core/` e confere quando o estado muda (ocupa em ~25 s e libera em ~182 s). Precisa de `gcc` e `make` (no Windows, use o WSL ou o MSYS2). Um teste só vale se falhar quando o código estiver errado: ao mudar uma regra, escreva ou ajuste o teste antes e confira que ele falha sem a mudança. Não altere os testes só para fazê-los passar.
 
 ## Estilo de código
 

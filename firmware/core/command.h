@@ -11,6 +11,7 @@
  * so de escrever. C puro. */
 #include "led.h"
 #include "link.h"
+#include <stdbool.h>
 #include <stdint.h>
 
 #define CMD_OK          0
@@ -37,6 +38,31 @@ typedef struct
     led_mode_t led_mode; /* CMD_LED_MODE */
     uint8_t led_level;   /* CMD_LED_LEVEL: 1..100 */
 } cmd_t;
+
+/* Monta a linha de comando byte a byte, como chega pela serial. Uma linha que nao cabe em
+ * CMD_LINE_LEN - 1 caracteres e DESCARTADA inteira (CMD_LINE_TOO_LONG no fim de linha), nunca
+ * truncada e aceita: "id 5" seguido de muito lixo viraria "id 5" valido. O '\r' e ignorado
+ * (nao termina a linha; o fim de linha e sempre '\n'). Depois de READY ou TOO_LONG a proxima
+ * chamada comeca uma linha nova. */
+#define CMD_LINE_LEN 48u
+
+typedef enum
+{
+    CMD_LINE_PENDING = 0, /* ainda faltam caracteres */
+    CMD_LINE_READY,       /* linha completa em buf (terminada em '\0') */
+    CMD_LINE_TOO_LONG     /* a linha estourou o limite e foi descartada */
+} cmd_line_status_t;
+
+typedef struct
+{
+    char buf[CMD_LINE_LEN];
+    uint8_t len;
+    bool overflow;
+    bool done; /* a ultima chamada fechou uma linha: a proxima comeca outra */
+} cmd_line_t;
+
+void cmd_line_init(cmd_line_t *l);
+cmd_line_status_t cmd_line_feed(cmd_line_t *l, char c);
 
 /* Le uma linha (aceita '\n' ou "\r\n" no fim e espacos sobrando). Devolve
  * CMD_OK e preenche `out`, ou um CMD_ERR_* e nao altera `out`. */

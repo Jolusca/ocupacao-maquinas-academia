@@ -17,6 +17,7 @@ import random
 import sys
 import threading
 import time
+from collections import deque
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import quote_plus
@@ -36,6 +37,17 @@ BAUD = 115200
 SILENCIO_PADRAO_S = 8.0
 # Depois de reiniciar, espera isto antes de reiniciar de novo (a placa leva uns segundos para voltar).
 INTERVALO_ENTRE_REINICIOS_S = 30.0
+# Se a placa continua muda depois de reiniciar, o intervalo dobra a cada reinício (30, 60, 120 s...)
+# até este teto; reiniciar sem parar não adianta e só polui o log. Volta a 30 s quando ela fala.
+INTERVALO_MAXIMO_ENTRE_REINICIOS_S = 300.0
+# Uma linha da serial maior que isto é lixo (o firmware imprime linhas de no máximo ~200 bytes).
+LINHA_MAXIMA_BYTES = 4096
+# Mongo fora do ar: tamanho máximo da fila de gravações pendentes e espera entre tentativas.
+PENDENTES_MAXIMO = 5000
+ESPERA_MINIMA_S = 2.0
+ESPERA_MAXIMA_S = 30.0
+# Quantas tentativas de abrir a porta serial entre um aviso e outro no log (evita ~21 mil linhas por noite).
+AVISAR_A_CADA_TENTATIVAS = 30
 
 
 def agora_utc():
@@ -43,12 +55,14 @@ def agora_utc():
 
 
 def log(texto):
-    print(texto, file=sys.stderr, flush=True)
+    # Com a hora no começo (a mesma da linha dos quadros): o log do teste prolongado é analisado
+    # por server/analisa_log.py, que procura "HH:MM:SS lendo", "HH:MM:SS erro ao gravar" etc.
+    print(f"{agora_utc().astimezone():%H:%M:%S} {texto}", file=sys.stderr, flush=True)
 
 
 # ---------------------------------------------------------------- conexão com o Mongo
 
-HOST_PADRAO = "ocupacaomaquinas.wsoskab.mongodb.net"  # o mesmo de server/api_mongo.py
+HOST_PADRAO = "ocupacaomaquinas.wsoskab.mongodb.net"  # host do cluster; MONGODB_HOST no .env troca
 
 
 def montar_uri(env):
@@ -102,10 +116,20 @@ class SinkComTela:
 
 
 class MongoSink:
-    def __init__(self, db):
+    def __init__(self, db, relogio=time.monotonic, max_pendentes=PENDENTES_MAXIMO):
         self._nos = db["nodes"]
         self._telemetria = db["telemetry"]
         self._db = db  # a coleção "routines" só é aberta quando a API pede as rotinas
+        self._relogio = relogio
+        # Gravações que o Mongo recusou, em ordem; são regravadas quando ele volta.
+        self._fila = deque()
+        self._max_pendentes = max_pendentes
+        self._falhas_seguidas = 0
+        self._proxima_tentativa_s = 0.0
+
+    @property
+    def pendentes(self):
+        return len(self._fila)
 
     @classmethod
     def do_ambiente(cls):
@@ -125,7 +149,10 @@ class MongoSink:
             pass  # sem python-dotenv, vale o que já estiver no ambiente
 
         uri = montar_uri(os.environ)
-        cliente = MongoClient(uri, serverSelectionTimeoutMS=5000)
+        # Os três tempos limitam quanto uma gravação pode travar a leitura da serial (que é a
+        # mesma thread): sem socketTimeoutMS uma conexão meio morta esperaria por minutos.
+        cliente = MongoClient(uri, serverSelectionTimeoutMS=5000, connectTimeoutMS=5000,
+                              socketTimeoutMS=5000)
         sink = cls(cliente[os.getenv("MONGODB_DB", "gym_occupancy")])
         sink._cliente = cliente
         return sink
@@ -159,14 +186,42 @@ class MongoSink:
         return docs
 
     def aplicar(self, a: Atualizacao):
-        # Falha de rede não pode derrubar a ponte; só avisa (sem imprimir a URI nem a mensagem
-        # completa do erro, que pode trazer endereço do cluster).
-        try:
-            self._nos.update_one({"node": a.no["node"]}, {"$set": a.no}, upsert=True)
-            if a.telemetria:
-                self._telemetria.insert_one(dict(a.telemetria))
-        except Exception as erro:
-            log(f"erro ao gravar N{a.no['node']:02d} no Mongo ({type(erro).__name__})")
+        # Entra na fila e a fila é gravada em ordem. Se o Mongo recusar, a gravação fica pendente
+        # e é refeita depois (reenviar), em vez de ser perdida: a memória da ponte já avançou, e
+        # sem isto `nodes` e `telemetry` ficariam errados até o nó mudar de estado de novo.
+        if len(self._fila) >= self._max_pendentes:
+            self._fila.popleft()
+            log(f"fila cheia ({self._max_pendentes}): descartei a gravação pendente mais antiga")
+        self._fila.append(a)
+        self.reenviar()
+
+    def reenviar(self):
+        # Tenta gravar o que está pendente, em ordem. Depois de uma falha espera 2 s, 4 s, 8 s...
+        # até 30 s antes de tentar de novo (o laço principal chama isto a cada volta).
+        if not self._fila or self._relogio() < self._proxima_tentativa_s:
+            return
+        gravadas = 0
+        while self._fila:
+            a = self._fila[0]
+            try:
+                self._gravar(a)
+            except Exception as erro:
+                # Sem imprimir a URI nem a mensagem do erro, que pode trazer o endereço do cluster.
+                log(f"erro ao gravar N{a.no['node']:02d} no Mongo ({type(erro).__name__})")
+                self._falhas_seguidas += 1
+                espera = min(ESPERA_MINIMA_S * 2 ** (self._falhas_seguidas - 1), ESPERA_MAXIMA_S)
+                self._proxima_tentativa_s = self._relogio() + espera
+                return
+            self._fila.popleft()
+            gravadas += 1
+        if self._falhas_seguidas:
+            log(f"Mongo voltou: {gravadas} gravação(ões) pendente(s) regravada(s)")
+            self._falhas_seguidas = 0
+
+    def _gravar(self, a):
+        self._nos.update_one({"node": a.no["node"]}, {"$set": a.no}, upsert=True)
+        if a.telemetria:
+            self._telemetria.insert_one(dict(a.telemetria))
 
 
 def carregar_estado_anterior(sink, rastreador, avisar=log):
@@ -230,6 +285,7 @@ def linhas_serial(porta=None, silencio_s=SILENCIO_PADRAO_S, abrir=abrir_serial,
     except ImportError:  # sem pyserial só dá para usar uma serial injetada
         erros = (OSError,)
 
+    falhas_de_abertura = 0
     while True:
         escolhida = porta or achar_porta()
         if not escolhida:
@@ -237,34 +293,65 @@ def linhas_serial(porta=None, silencio_s=SILENCIO_PADRAO_S, abrir=abrir_serial,
             dormir(2)
             yield None
             continue
+        s = None
         try:
             s = abrir(escolhida)
+            falhas_de_abertura = 0
             log(f"lendo {escolhida}")
             ultimo_byte = relogio()
             ultimo_reinicio = None
             reinicios = 0
+            seguidos = 0  # reinícios sem a placa ter falado entre eles
+            espera_s = INTERVALO_ENTRE_REINICIOS_S  # intervalo exigido depois do último reinício
+            resto = b""  # começo de uma linha que o timeout do readline cortou
+            descartando = False  # dentro de uma linha enorme (lixo) até a próxima quebra
             while True:
                 bruto = s.readline()
                 agora = relogio()
                 if bruto:
                     ultimo_byte = agora
-                    yield bruto.decode("utf-8", "replace")
+                    seguidos = 0
+                    if not bruto.endswith(b"\n"):
+                        # Linha cortada: guarda o pedaço e espera o resto, em vez de entregar
+                        # "N02,1,1" como se fosse o quadro inteiro (o "7" ainda vem).
+                        resto += bruto
+                        if len(resto) > LINHA_MAXIMA_BYTES:
+                            resto, descartando = b"", True
+                        continue
+                    linha, resto = resto + bruto, b""
+                    if descartando:
+                        descartando = False  # era o fim do lixo
+                        log("linha enorme descartada")
+                        continue
+                    yield linha.decode("utf-8", "replace")
                     continue
                 yield None
                 calado = silencio_s and (agora - ultimo_byte) >= silencio_s
-                if calado and (ultimo_reinicio is None
-                               or (agora - ultimo_reinicio) >= INTERVALO_ENTRE_REINICIOS_S):
+                if calado and (ultimo_reinicio is None or (agora - ultimo_reinicio) >= espera_s):
                     reinicios += 1
+                    seguidos += 1
                     log(f"serial muda há {agora - ultimo_byte:.0f} s; reiniciando a placa "
                         f"(reinício nº {reinicios})")
                     reiniciar_placa(s, dormir)
                     ultimo_reinicio = agora
                     ultimo_byte = agora  # dá tempo para ela voltar antes de contar de novo
+                    espera_s = min(INTERVALO_ENTRE_REINICIOS_S * 2 ** (seguidos - 1),
+                                   INTERVALO_MAXIMO_ENTRE_REINICIOS_S)
         except erros as erro:
             # Placa desplugada ou reiniciada: a porta some e pode voltar com outro nome.
-            log(f"serial indisponível ({type(erro).__name__}); tentando de novo em 2 s")
+            falhas_de_abertura += 1
+            if falhas_de_abertura % AVISAR_A_CADA_TENTATIVAS == 1:
+                log(f"serial indisponível ({type(erro).__name__}); tentando de novo em 2 s"
+                    + (f" ({falhas_de_abertura}ª tentativa)" if falhas_de_abertura > 1 else ""))
             dormir(2)
             yield None
+        finally:
+            fechar = getattr(s, "close", None)
+            if fechar is not None:
+                try:
+                    fechar()
+                except Exception:
+                    pass  # a porta já sumiu; não há o que fechar
 
 
 def linhas_simuladas(nos=(2, 3, 4), intervalo_s=1.0, vida_s=15.0, silencia_no=4, silencia_apos_s=30.0):
@@ -306,6 +393,9 @@ def executar(linhas, rastreador, sink, relogio=agora_utc):
                 sink.aplicar(rastreador.receber(quadro, agora))
         for atualizacao in rastreador.verificar_offline(agora):
             sink.aplicar(atualizacao)
+        reenviar = getattr(sink, "reenviar", None)
+        if reenviar is not None:  # Mongo que voltou: regrava o pendente mesmo sem quadro novo
+            reenviar()
 
 
 def ler_nomes(pares):
@@ -316,6 +406,29 @@ def ler_nomes(pares):
             raise SystemExit(f"--nome inválido: {par!r} (use N=NOME, ex.: 2=supino)")
         nomes[int(numero)] = nome
     return nomes
+
+
+def validar_argumentos(args):
+    # Recusa combinações que dão problema só depois de horas de teste.
+    if args.simular and not args.dry_run:
+        raise SystemExit("--simular grava nós falsos no banco (o nó 2 colide com o N02 real): "
+                         "use junto com --dry-run, ou use server/criaMaquinas.py (banco de teste).")
+    if args.silencio < 0:
+        raise SystemExit("--silencio não pode ser negativo (0 desliga o vigia).")
+    if args.offline_apos <= 0:
+        raise SystemExit("--offline-apos precisa ser maior que zero.")
+    if not 1 <= args.api_porta <= 65535:
+        raise SystemExit("--api-porta precisa estar entre 1 e 65535.")
+
+
+def marcar_nos_offline(sink, rastreador):
+    # Ao iniciar, os nós carregados do banco ainda não foram ouvidos por esta ponte: grava-os como
+    # offline. Senão, se a ponte tiver morrido, o banco ficaria com online=true para sempre.
+    # out: quantos nós foram gravados.
+    docs = rastreador.snapshot()
+    for doc in docs:
+        sink.aplicar(Atualizacao(doc, None))
+    return len(docs)
 
 
 def main():
@@ -336,20 +449,25 @@ def main():
                     help="onde a API ouve (padrão 127.0.0.1: só o próprio notebook; 0.0.0.0: a rede)")
     ap.add_argument("--api-porta", type=int, default=8000, help="porta da API (padrão 8000)")
     args = ap.parse_args()
+    validar_argumentos(args)
 
     if args.testar_banco:
         ok, msg = MongoSink.do_ambiente().testar()
         print(msg)
         raise SystemExit(0 if ok else 1)
     sink = TelaSink() if args.dry_run else SinkComTela(MongoSink.do_ambiente())
+    if not args.dry_run:
+        log(f"gravando no banco {os.getenv('MONGODB_DB', 'gym_occupancy')}")
     rastreador = RastreadorNos(args.offline_apos, ler_nomes(args.nome))
     if not args.simular:  # a simulação sempre começa do zero
         n = carregar_estado_anterior(sink, rastreador)
         if n:
             log(f"estado anterior carregado do banco: {n} nó(s)")
+            marcar_nos_offline(sink, rastreador)
     if not args.sem_api:
         servidor = criar_servidor(rastreador, args.api_host, args.api_porta,
-                                  getattr(sink, "historico", None), getattr(sink, "ler_rotinas", None))
+                                  getattr(sink, "historico", None), getattr(sink, "ler_rotinas", None),
+                                  avisar=log)
         threading.Thread(target=servidor.serve_forever, daemon=True).start()
         log(f"API em http://{args.api_host}:{args.api_porta}/machines")
     linhas = linhas_simuladas() if args.simular else linhas_serial(args.porta, args.silencio)

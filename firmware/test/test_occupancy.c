@@ -120,6 +120,82 @@ int main(void)
     CHECK_INT(feed(&occ, -1, 20000), 0); /* invalida nao ocupa */
     CHECK_INT(occ_state(&occ), OCC_FREE);
 
+    TEST("falha de eco curta durante a presenca nao zera o cronometro dos 5 s");
+    fresh(&occ);
+    CHECK_INT(feed(&occ, 60, 3000), 0);
+    CHECK_INT(feed(&occ, -1, 500), 0);  /* 0,5 s sem eco: dentro da tolerancia */
+    CHECK_INT(feed(&occ, 60, 1500), 0); /* 5 s de relogio desde o inicio: ainda nao passou */
+    CHECK_INT(feed(&occ, 60, 700), 1);  /* passou de 5 s: ocupa */
+    CHECK_INT(occ_state(&occ), OCC_BUSY);
+
+    TEST("falha de eco acima da tolerancia (1,5 s) zera o cronometro");
+    fresh(&occ);
+    CHECK_INT(feed(&occ, 60, 3000), 0);
+    CHECK_INT(feed(&occ, -1, 2000), 0); /* 2 s sem eco: virou ausencia */
+    CHECK_INT(feed(&occ, 60, 4000), 0); /* recomeca a contar do zero */
+    CHECK_INT(occ_state(&occ), OCC_FREE);
+    CHECK_INT(feed(&occ, 60, 1200), 1);
+
+    TEST("a tolerancia vale por falha, nao no total (duas falhas de 1 s)");
+    fresh(&occ);
+    CHECK_INT(feed(&occ, 60, 1000), 0);
+    CHECK_INT(feed(&occ, -1, 1000), 0);
+    CHECK_INT(feed(&occ, 60, 1000), 0);
+    CHECK_INT(feed(&occ, -1, 1000), 0);
+    CHECK_INT(feed(&occ, 60, 1200), 1); /* a presenca passa de 5 s no relogio (5,1 s) */
+
+    TEST("leitura valida de ausencia (>= 90 cm) zera mesmo dentro da tolerancia");
+    fresh(&occ);
+    CHECK_INT(feed(&occ, 60, 3000), 0);
+    CHECK_INT(feed(&occ, 150, 100), 0); /* alguem passou na frente: ausencia de verdade */
+    CHECK_INT(feed(&occ, 60, 2500), 0); /* sem a regra seriam 5,6 s e ocuparia */
+    CHECK_INT(occ_state(&occ), OCC_FREE);
+
+    TEST("30% de leituras sem eco ainda ocupam (uma a cada tres)");
+    fresh(&occ);
+    {
+        int changes = 0;
+        int i;
+
+        for (i = 0; i < 80; i++) /* 8 s */
+        {
+            changes += feed(&occ, (i % 3 == 2) ? -1 : 60, 100);
+        }
+        CHECK_INT(changes, 1);
+        CHECK_INT(occ_state(&occ), OCC_BUSY);
+    }
+
+    TEST("falha de eco sem presenca previa nao ocupa nem inicia cronometro");
+    fresh(&occ);
+    CHECK_INT(feed(&occ, -1, 1000), 0);
+    CHECK_INT(feed(&occ, 60, 4500), 0); /* sem somar a falha antes: so 4,5 s de presenca */
+    CHECK_INT(occ_state(&occ), OCC_FREE);
+
+    TEST("sem eco por 1,6 s (16 leituras, a ultima exatamente no limite de 1,5 s) ainda e tolerado");
+    fresh(&occ);
+    CHECK_INT(feed(&occ, 60, 3000), 0);
+    CHECK_INT(feed(&occ, -1, 1600), 0);
+    CHECK_INT(feed(&occ, 60, 500), 0); /* exatamente 5,0 s desde o inicio: ainda nao passou */
+    CHECK_INT(feed(&occ, 60, 100), 1);
+
+    TEST("a zona morta (70 a 90 cm) encerra a sequencia sem eco: a proxima falha tem tolerancia nova");
+    fresh(&occ);
+    CHECK_INT(feed(&occ, 60, 1000), 0);
+    CHECK_INT(feed(&occ, -1, 1000), 0);
+    CHECK_INT(feed(&occ, 80, 500), 0);
+    CHECK_INT(feed(&occ, -1, 1000), 0);
+    CHECK_INT(feed(&occ, 60, 1600), 0);
+    CHECK_INT(feed(&occ, 60, 100), 1);
+
+    TEST("uma leitura valida de ausencia encerra a sequencia sem eco anterior");
+    fresh(&occ);
+    CHECK_INT(feed(&occ, -1, 2000), 0); /* sem presenca previa: nada acontece */
+    CHECK_INT(feed(&occ, 150, 100), 0);
+    CHECK_INT(feed(&occ, 60, 3000), 0);
+    CHECK_INT(feed(&occ, -1, 500), 0);  /* falha curta nova: tolerada */
+    CHECK_INT(feed(&occ, 60, 1600), 0);
+    CHECK_INT(feed(&occ, 60, 100), 1);
+
     TEST("relogio de 32 bits que da a volta");
     fresh(&occ);
     s_now_ms = 0xFFFFFF00u;

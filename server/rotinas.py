@@ -107,15 +107,24 @@ def rotinas_validas(docs):
     return [normalizar(d) for d in docs if not validar_rotina(d)]
 
 
-def carregar_rotinas(fonte=None, arquivo=ARQUIVO_EXEMPLO):
-    # in: fonte() -> lista de documentos (o Mongo), ou None. out: lista de rotinas válidas.
+def carregar_rotinas(fonte=None, arquivo=ARQUIVO_EXEMPLO, avisar=None):
+    # in: fonte() -> lista de documentos (o Mongo), ou None; avisar(texto) recebe o motivo quando
+    # algo é descartado ou quando cai no arquivo (sem a mensagem do erro, que pode ter o endereço
+    # do cluster). out: lista de rotinas válidas.
     # Se a fonte falhar ou não tiver nenhuma rotina válida, usa o arquivo de exemplo.
+    avisar = avisar or (lambda texto: None)
     if fonte is not None:
         try:
-            doc = rotinas_validas(fonte())
-            if doc:
-                return doc
-        except Exception:
-            pass  # sem Mongo (ou erro de leitura): cai no arquivo
+            docs = list(fonte())
+        except Exception as erro:
+            avisar(f"rotinas do Mongo indisponíveis ({type(erro).__name__}); usando o arquivo de exemplo")
+        else:
+            validas = rotinas_validas(docs)
+            descartados = len(docs) - len(validas)
+            if descartados:
+                avisar(f"{descartados} documento(s) de rotina inválido(s) descartado(s) do Mongo")
+            if validas:
+                return validas
+            avisar("nenhuma rotina válida no Mongo; usando o arquivo de exemplo")
     with open(arquivo, encoding="utf-8") as f:
         return rotinas_validas(json.load(f))

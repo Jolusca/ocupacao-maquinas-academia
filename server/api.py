@@ -1,6 +1,7 @@
 # API de leitura da ponte (só GET), para a página web consultar.
 #
-#   GET /health                           {"ok": true}
+#   GET /health                           {"ok": true, "mongo": {"ok", "pendentes", "falhando_desde"}}
+#                                         ("mongo" só aparece quando a ponte grava no banco)
 #   GET /machines                         lista com o estado atual de cada nó
 #   GET /machines/<n>                     um nó
 #   GET /machines/<n>/history?limit=50    últimas mudanças de estado (mais recente primeiro)
@@ -57,10 +58,12 @@ def _lista_de_inteiros(texto):
 
 
 def criar_servidor(rastreador, host="127.0.0.1", porta=8000, fonte_historico=None, fonte_rotinas=None,
-                   avisar=None):
+                   avisar=None, fonte_status=None):
     # fonte_historico(node, limite) -> lista de documentos; padrão: a memória do rastreador.
     # fonte_rotinas() -> lista de documentos de rotina (o Mongo); sem ela, vale o arquivo de exemplo.
     # avisar(texto): para onde vão os avisos sobre as rotinas (cada aviso novo uma vez só).
+    # fonte_status() -> dict com o estado do banco ({"ok", "pendentes", "falhando_desde"}); aparece em
+    # /health como "mongo". Sem ela, /health devolve só {"ok": true}.
     historico = fonte_historico or rastreador.historico
 
     ultimo_aviso = [None]
@@ -121,7 +124,13 @@ def criar_servidor(rastreador, host="127.0.0.1", porta=8000, fonte_historico=Non
             partes = [unquote(p) for p in url.path.split("/") if p]
 
             if partes == ["health"]:
-                return self._enviar(200, {"ok": True})
+                if fonte_status is None:
+                    return self._enviar(200, {"ok": True})
+                try:
+                    mongo = fonte_status()
+                except Exception:
+                    mongo = None  # a API está de pé mesmo que não dê para dizer como está o banco
+                return self._enviar(200, {"ok": True, "mongo": mongo})
             if partes == ["machines"]:
                 return self._enviar(200, rastreador.snapshot())
 

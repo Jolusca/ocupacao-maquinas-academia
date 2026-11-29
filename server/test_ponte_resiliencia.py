@@ -13,6 +13,7 @@ from server.bridge import (
     MongoSink,
     SinkComTela,
     executar,
+    iniciar_api,
     linhas_serial,
     log,
     marcar_nos_offline,
@@ -169,6 +170,28 @@ class RegravacaoTests(unittest.TestCase):
         avisos = [c for c in self.log.call_args_list if "voltou" in str(c.args[0])]
         self.assertEqual(len(avisos), 1)
 
+    def test_estado_do_mongo_para_o_health(self):
+        # A API mostra isto em /health: a página avisa "banco indisponível" em vez de parecer tudo bem.
+        from datetime import datetime, timezone
+
+        instantes = iter([datetime(2026, 11, 28, 20, 0, 0, tzinfo=timezone.utc),
+                          datetime(2026, 11, 28, 20, 5, 0, tzinfo=timezone.utc)])
+        sink = MongoSink({"nodes": self.nos, "telemetry": self.tel},
+                         relogio=lambda: self.agora[0], agora=lambda: next(instantes))
+        self.assertEqual(sink.estado(), {"ok": True, "pendentes": 0, "falhando_desde": None})
+        self.fora(True)
+        sink.aplicar(self.rastreador.receber(Frame(2, 1, 4), em(0)))
+        self.agora[0] = 2.0
+        sink.reenviar()  # segunda falha: o "desde" continua sendo o da primeira
+        estado = sink.estado()
+        self.assertFalse(estado["ok"])
+        self.assertEqual(estado["pendentes"], 1)
+        self.assertEqual(estado["falhando_desde"], "2026-11-28T20:00:00+00:00")
+        self.fora(False)
+        self.agora[0] = 100.0
+        sink.reenviar()
+        self.assertEqual(sink.estado(), {"ok": True, "pendentes": 0, "falhando_desde": None})
+
     def test_o_laco_principal_chama_reenviar_a_cada_volta(self):
         class Destino:
             def __init__(self):
@@ -183,6 +206,39 @@ class RegravacaoTests(unittest.TestCase):
         destino = Destino()
         executar([None, None, "N02,1,1"], RastreadorNos(), SinkComTela(destino, destino), relogio=lambda: em(0))
         self.assertEqual(destino.reenvios, 3)
+
+
+class IniciarApiTests(unittest.TestCase):
+    # O main liga a API ao destino; sem teste, esquecer de passar o estado do banco passaria batido.
+    def servir(self, sink):
+        args = argparse.Namespace(api_host="127.0.0.1", api_porta=0)
+        with patch("server.bridge.log"):
+            servidor = iniciar_api(args, RastreadorNos(), sink)
+        self.addCleanup(servidor.server_close)
+        self.addCleanup(servidor.shutdown)
+        return f"http://127.0.0.1:{servidor.server_address[1]}"
+
+    def test_o_health_mostra_o_estado_do_banco_quando_ha_banco(self):
+        from server.test_api import pedir
+
+        class Destino:
+            def aplicar(self, a):
+                pass
+
+            def estado(self):
+                return {"ok": False, "pendentes": 2, "falhando_desde": None}
+
+        base = self.servir(SinkComTela(Destino(), Destino()))
+        codigo, corpo, _ = pedir(f"{base}/health")
+        self.assertEqual(corpo["mongo"], {"ok": False, "pendentes": 2, "falhando_desde": None})
+
+    def test_sem_banco_o_health_fica_simples(self):
+        from server.bridge import TelaSink
+        from server.test_api import pedir
+
+        base = self.servir(TelaSink())
+        codigo, corpo, _ = pedir(f"{base}/health")
+        self.assertEqual(corpo, {"ok": True})
 
 
 class LogComHoraTests(unittest.TestCase):

@@ -92,6 +92,35 @@ class ApiEntradaTests(unittest.TestCase):
         self.assertLessEqual(self.servidor.RequestHandlerClass.timeout, 30)
 
 
+class HealthTests(unittest.TestCase):
+    def servir(self, **kwargs):
+        servidor = criar_servidor(RastreadorNos(), "127.0.0.1", 0, **kwargs)
+        self.addCleanup(servidor.server_close)
+        self.addCleanup(servidor.shutdown)
+        threading.Thread(target=servidor.serve_forever, daemon=True).start()
+        return f"http://127.0.0.1:{servidor.server_address[1]}"
+
+    def test_sem_fonte_de_status_o_health_continua_igual(self):
+        codigo, corpo, _ = pedir(f"{self.servir()}/health")
+        self.assertEqual((codigo, corpo), (200, {"ok": True}))
+
+    def test_health_mostra_o_estado_do_mongo(self):
+        estado = {"ok": False, "pendentes": 3, "falhando_desde": "2026-11-28T20:00:00+00:00"}
+        codigo, corpo, _ = pedir(f"{self.servir(fonte_status=lambda: estado)}/health")
+        self.assertEqual(codigo, 200)
+        self.assertTrue(corpo["ok"])  # a API em si está de pé
+        self.assertEqual(corpo["mongo"], estado)
+
+    def test_health_nao_cai_se_a_fonte_de_status_falhar(self):
+        def quebrada():
+            raise RuntimeError("x")
+
+        codigo, corpo, _ = pedir(f"{self.servir(fonte_status=quebrada)}/health")
+        self.assertEqual(codigo, 200)
+        self.assertTrue(corpo["ok"])
+        self.assertIsNone(corpo["mongo"])
+
+
 class AvisosDeRotinasTests(unittest.TestCase):
     # Cair no arquivo de exemplo sem dizer nada faz a página mostrar fichas de demonstração como
     # se fossem as do professor; agora a causa vai para o log da ponte.

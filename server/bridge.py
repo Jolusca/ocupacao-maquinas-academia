@@ -116,7 +116,7 @@ class SinkComTela:
 
 
 class MongoSink:
-    def __init__(self, db, relogio=time.monotonic, max_pendentes=PENDENTES_MAXIMO):
+    def __init__(self, db, relogio=time.monotonic, max_pendentes=PENDENTES_MAXIMO, agora=agora_utc):
         self._nos = db["nodes"]
         self._telemetria = db["telemetry"]
         self._db = db  # a coleção "routines" só é aberta quando a API pede as rotinas
@@ -126,10 +126,20 @@ class MongoSink:
         self._max_pendentes = max_pendentes
         self._falhas_seguidas = 0
         self._proxima_tentativa_s = 0.0
+        self._agora = agora
+        self._falhando_desde = None  # instante (UTC) da primeira falha da queda atual
 
     @property
     def pendentes(self):
         return len(self._fila)
+
+    def estado(self):
+        # Para o /health da API: a página avisa "banco indisponível" em vez de parecer tudo bem.
+        return {
+            "ok": self._falhas_seguidas == 0,  # toda falha deixa algo na fila até o banco voltar
+            "pendentes": len(self._fila),
+            "falhando_desde": self._falhando_desde.isoformat() if self._falhando_desde else None,
+        }
 
     @classmethod
     def do_ambiente(cls):
@@ -208,6 +218,8 @@ class MongoSink:
             except Exception as erro:
                 # Sem imprimir a URI nem a mensagem do erro, que pode trazer o endereço do cluster.
                 log(f"erro ao gravar N{a.no['node']:02d} no Mongo ({type(erro).__name__})")
+                if self._falhas_seguidas == 0:
+                    self._falhando_desde = self._agora()
                 self._falhas_seguidas += 1
                 espera = min(ESPERA_MINIMA_S * 2 ** (self._falhas_seguidas - 1), ESPERA_MAXIMA_S)
                 self._proxima_tentativa_s = self._relogio() + espera
@@ -217,6 +229,7 @@ class MongoSink:
         if self._falhas_seguidas:
             log(f"Mongo voltou: {gravadas} gravação(ões) pendente(s) regravada(s)")
             self._falhas_seguidas = 0
+            self._falhando_desde = None
 
     def _gravar(self, a):
         self._nos.update_one({"node": a.no["node"]}, {"$set": a.no}, upsert=True)
@@ -431,6 +444,18 @@ def marcar_nos_offline(sink, rastreador):
     return len(docs)
 
 
+def iniciar_api(args, rastreador, sink):
+    # Sobe a API de leitura numa thread. O que o destino sabe oferecer (histórico, rotinas e estado do
+    # banco para o /health) é ligado à API; o que ele não tem (--dry-run) fica de fora.
+    # out: o servidor (já ouvindo).
+    servidor = criar_servidor(rastreador, args.api_host, args.api_porta,
+                              getattr(sink, "historico", None), getattr(sink, "ler_rotinas", None),
+                              avisar=log, fonte_status=getattr(sink, "estado", None))
+    threading.Thread(target=servidor.serve_forever, daemon=True).start()
+    log(f"API em http://{args.api_host}:{servidor.server_address[1]}/machines")
+    return servidor
+
+
 def main():
     ap = argparse.ArgumentParser(description="Ponte serial -> Mongo do gateway.")
     ap.add_argument("--porta", help="ex.: /dev/ttyACM0 (padrão: a primeira encontrada)")
@@ -465,11 +490,7 @@ def main():
             log(f"estado anterior carregado do banco: {n} nó(s)")
             marcar_nos_offline(sink, rastreador)
     if not args.sem_api:
-        servidor = criar_servidor(rastreador, args.api_host, args.api_porta,
-                                  getattr(sink, "historico", None), getattr(sink, "ler_rotinas", None),
-                                  avisar=log)
-        threading.Thread(target=servidor.serve_forever, daemon=True).start()
-        log(f"API em http://{args.api_host}:{args.api_porta}/machines")
+        iniciar_api(args, rastreador, sink)
     linhas = linhas_simuladas() if args.simular else linhas_serial(args.porta, args.silencio)
     try:
         executar(linhas, rastreador, sink)

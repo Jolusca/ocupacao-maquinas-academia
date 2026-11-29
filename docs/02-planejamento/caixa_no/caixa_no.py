@@ -96,6 +96,9 @@ PRESS = 4.5             # lado dos pilares que prendem as placas por cima (pino 
 PRESS_GAP = 1.0           # folga entre os pilares da tampa e as placas (absorve +-1 mm da régua; uma fita de espuma de 1 mm tira a folga)
 LIP_T, LIP_H, LIP_CLEAR = 1.2, 1.5, 0.3                # aba de encaixe da tampa
 USB_OPEN_W, USB_OPEN_H, USB_OPEN_R = 14.5, 11.0, 1.5   # abertura: plugue USB-C 12,35 x 6,5 mm + 1 mm de cada lado (regra da Hubs: 2 mm no total)
+# Teto da abertura (decidido em 29/11/2026): RETO, e o SUPORTE do teto fica por conta do fatiador (suporte automático, em qualquer lugar). Com True, o teto
+# ganha um 'telhado' de 45 graus e a peça imprime sem suporte (a abertura fica 3,5 mm mais alta).
+USB_TELHADO = False
 USB_PLUG_W, USB_PLUG_H, USB_PLUG_LEN = 12.35, 6.5, 25.0   # padrão USB-C; o plugue do Marcos mediu 10 x 6 mm (+-1), então este tamanho cobre o dele e cabos mais largos
 
 # --- ímãs de fixação (na tampa, que é o fundo da caixa; ficam na ponta do SENSOR, longe da antena da ESP)
@@ -298,13 +301,16 @@ def em_posicao_de_impressao(lid):
 
 
 def abertura_usb():
-    """Abertura do plugue na parede: retângulo de USB_OPEN_W x USB_OPEN_H com um 'telhado' a 45 graus no topo. Com o teto reto, o vão de
-    14,5 mm seria uma ponte no ar (Hubs: ponte < 5 mm); o telhado reduz o trecho plano a 5 mm e o resto é overhang de 45 graus.
-    O telhado começa acima do plugue com 1 mm de folga, então a abertura continua livre para o corpo do plugue (12,35 x 6,5)."""
+    """Abertura do plugue na parede. Com USB_TELHADO = False (padrão) é um retângulo USB_OPEN_W x USB_OPEN_H de teto reto: o vão de 14,5 mm é
+    uma ponte no ar (Hubs: ponte < 5 mm) e pede SUPORTE do fatiador (em qualquer lugar). Com True, o topo ganha um 'telhado' a 45 graus que reduz
+    o trecho plano a 5 mm e imprime sem suporte; ele começa acima do plugue com 1 mm de folga, então a abertura continua livre para o plugue."""
     hw = USB_OPEN_W / 2
     ys = USB_PLUG_H / 2 + 1.0                       # onde o telhado começa (já acima do plugue + folga)
     topo = ys + (hw - 2.5)                          # sobe a 45 graus até sobrar um trecho plano de 5 mm
-    pol = Polygon([(-hw, -USB_OPEN_H / 2), (hw, -USB_OPEN_H / 2), (hw, ys), (2.5, topo), (-2.5, topo), (-hw, ys)])
+    if USB_TELHADO:
+        pol = Polygon([(-hw, -USB_OPEN_H / 2), (hw, -USB_OPEN_H / 2), (hw, ys), (2.5, topo), (-2.5, topo), (-hw, ys)])
+    else:
+        pol = Polygon([(-hw, -USB_OPEN_H / 2), (hw, -USB_OPEN_H / 2), (hw, USB_OPEN_H / 2), (-hw, USB_OPEN_H / 2)])
     pol = pol.buffer(-USB_OPEN_R).buffer(USB_OPEN_R, quad_segs=8)       # cantos arredondados (tensão e impressão)
     m = trimesh.creation.extrude_polygon(pol, WALL + 1.0)
     m.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [1, 0, 0]))      # (x, y, z) -> (x, -z, y)
@@ -607,7 +613,7 @@ def main(out):
         "externa_mm": [round(L_EXT, 1), round(W_EXT, 1), round(H_EXT, 1)],
         "interna_mm": [round(L_IN, 1), round(W_IN, 1), INNER_D],
         "furos_sensor": {"diametro": HOLE_D, "distancia_centros": cc, "centro_x": round(sensor_cx, 2), "centro_y": round(cy_sensor, 2)},
-        "abertura_usb": {"centro_x": round(usb_x, 2), "centro_z": round(Z_USBC_C, 2), "largura": USB_OPEN_W, "altura_do_retangulo": USB_OPEN_H, "altura_total_com_telhado": round(USB_OPEN_H / 2 + USB_PLUG_H / 2 + 1.0 + USB_OPEN_W / 2 - 2.5, 2)},
+        "abertura_usb": {"centro_x": round(usb_x, 2), "centro_z": round(Z_USBC_C, 2), "largura": USB_OPEN_W, "altura_do_retangulo": USB_OPEN_H, "teto": ("telhado 45 graus (sem suporte)" if USB_TELHADO else "reto: pede suporte do fatiador"), "altura_total": round((USB_OPEN_H / 2 + USB_PLUG_H / 2 + 1.0 + USB_OPEN_W / 2 - 2.5) if USB_TELHADO else USB_OPEN_H, 2)},
         "distancia_conector_usb_a_parede_mm": round(dist_parede, 2),
         "folga_c1_ate_tampa_mm": round(Z_TOP_BASE - Z_C1_TOP, 2),
         "imas": {"disco_mm": f"{MAG_D:g} x {MAG_H:g}", "centros_x": [round(v, 1) for v in mag_cx], "centro_y": round(mag_cy, 1),

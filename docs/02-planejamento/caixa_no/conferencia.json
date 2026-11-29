@@ -21,7 +21,8 @@
     "centro_z": 11.7,
     "largura": 14.5,
     "altura_do_retangulo": 11.0,
-    "altura_total_com_telhado": 14.5
+    "teto": "reto: pede suporte do fatiador",
+    "altura_total": 11.0
   },
   "distancia_conector_usb_a_parede_mm": 1.5,
   "folga_c1_ate_tampa_mm": 2.0,
@@ -96,13 +97,13 @@
     ]
   },
   "pecas_stl": {
-    "base": 32.57,
+    "base": 32.62,
     "tampa": 13.11,
     "teste_sensor": 8.37,
-    "teste_usb": 4.05,
+    "teste_usb": 4.11,
     "teste_inserto": 6.49
   },
-  "volume_base_cm3": 32.57,
+  "volume_base_cm3": 32.62,
   "volume_tampa_cm3": 13.11,
   "colisoes": {
     "placa_perfurada": {

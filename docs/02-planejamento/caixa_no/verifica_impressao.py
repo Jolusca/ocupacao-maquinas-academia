@@ -72,12 +72,21 @@ if __name__ == "__main__":
     out = Path(tempfile.mkdtemp())
     base, lid, comp, dados = C.main(out)
     from trimesh import load
-    pecas = {"base": base, "tampa": load(out / "tampa.stl"), "teste_inserto": load(out / "teste_inserto.stl")}
+    pecas = {"base": base, "tampa": load(out / "tampa.stl"), "teste_usb": load(out / "teste_usb.stl"), "teste_inserto": load(out / "teste_inserto.stl")}
     pior = 0.0
+    inesperados = 0
+    # O único ponto que pede suporte DO FATIADOR é o teto reto da abertura do USB-C (se USB_TELHADO = False): fica na altura do teto da abertura.
+    z_teto = C.Z_USBC_C + C.USB_OPEN_H / 2
     for nome, m in pecas.items():
         ruins, n = analisa(nome, m)
-        print(f"== {nome}: {n} camadas de {H} mm; regiões com ponte/overhang acima de {2 * ALCANCE_MAX:g} mm: {len(ruins)}")
-        for g in ruins:
+        esperados = [g for g in ruins if (not C.USB_TELHADO) and nome in ("base", "teste_usb") and abs(g["z"] - z_teto) < 1.0]
+        outros = [g for g in ruins if g not in esperados]
+        inesperados += len(outros)
+        print(f"== {nome}: {n} camadas de {H} mm; regiões com ponte/overhang acima de {2 * ALCANCE_MAX:g} mm: {len(outros)}"
+              + (f" (+ {len(esperados)} esperada: teto da abertura do USB-C, pede suporte do fatiador)" if esperados else ""))
+        for g in outros:
             pior = max(pior, g["a"])
-            print(f"   x={g['x']:.1f} y={g['y']:.1f} z={g['z']:.1f} mm  vão sem apoio de ~{2 * g['a']:.1f} mm")
-    sys.exit(0)
+            print(f"   INESPERADO x={g['x']:.1f} y={g['y']:.1f} z={g['z']:.1f} mm  vão sem apoio de ~{2 * g['a']:.1f} mm")
+        for g in esperados:
+            print(f"   esperado   x={g['x']:.1f} y={g['y']:.1f} z={g['z']:.1f} mm  vão sem apoio de ~{2 * g['a']:.1f} mm")
+    sys.exit(1 if inesperados else 0)

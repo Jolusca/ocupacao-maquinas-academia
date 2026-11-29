@@ -17,10 +17,10 @@ MONT = AQUI / "montagem"
 
 # peças para imprimir (na posição de impressão)
 IMPRESSAO = [
-    ("base", "Base", "#c9ced6", "Corpo da caixa: sensor na frente, abertura do USB-C, aba da abraçadeira e pilares dos 3 parafusos"),
+    ("base", "Base", "#c9ced6", "Corpo da caixa: sensor na frente, abertura do USB-C (teto reto, pede suporte), aba da abraçadeira e pilares dos 3 parafusos"),
     ("tampa", "Tampa única", "#6fa8dc", "Sem número (etiqueta adesiva). Bolsos dos ímãs, rebaixos das cabeças M4 e marcas de velcro; face de fora na mesa"),
     ("teste_inserto", "Teste do inserto M4", "#f6b26b", "Imprimir PRIMEIRO: 5 furos de 5,0 a 5,8 mm; o que prender o inserto sem rachar é o furo certo"),
-    ("teste_usb", "Teste do USB-C", "#f6b26b", "Fatia com a abertura do USB-C e a aba da abraçadeira: confere o encaixe do seu cabo"),
+    ("teste_usb", "Teste do USB-C", "#f6b26b", "Fatia com a abertura do USB-C (teto reto: ligar o SUPORTE do fatiador) e a aba da abraçadeira: confere o encaixe do seu cabo"),
     ("teste_sensor", "Teste do sensor", "#f6b26b", "Fatia com os dois furos do HC-SR04 (17,2 mm) e a faixa do conector"),
 ]
 
@@ -80,7 +80,8 @@ HTML = r"""<!doctype html>
       <tr><td>Furo passante da tampa</td><td>4,6 mm</td></tr>
       <tr><td>Rebaixo da cabeça</td><td>Ø 8,4 × 3,4 mm</td></tr>
       <tr><td>Engate no inserto</td><td>6,8 mm</td></tr>
-      <tr><td>Abertura do USB-C</td><td>14,5 × 14,5 mm (com telhado 45°)</td></tr>
+      <tr><td>Abertura do USB-C</td><td>14,5 × 11 mm, teto reto</td></tr>
+      <tr><td>Suporte do fatiador</td><td>só no teto da abertura do USB-C</td></tr>
       <tr><td>Furos do sensor</td><td>2 × Ø 17,2 mm</td></tr>
       <tr><td>Ímãs (na tampa)</td><td>2 × Ø 10 × 2 mm</td></tr>
     </table>

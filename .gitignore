@@ -6,6 +6,17 @@ build/
 # Dependências e caches de software
 node_modules/
 __pycache__/
+*.pyc
 venv/
+.venv/
+
+# Segredos: nunca vão para o git (use server/.env.example como modelo)
 .env
-.json
+.env.*
+!.env.example
+*.pem
+
+# Logs e dumps de teste (guarde as evidências fora do repositório ou em docs/)
+*.log
+dump/
+*.bson

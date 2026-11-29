@@ -19,4 +19,10 @@ void serial_emit_frame(const frame_t *frame);
  * o buffer interno são cortadas. */
 void log_line(const char *fmt, ...);
 
+/* Resposta a um comando recebido pela serial (info, "ok ..."): igual ao log_line,
+ * mas espera até 100 ms pela fila da USB esvaziar em vez de descartar a linha, e
+ * não deixa espaço reservado aos quadros. Use só quando há um computador lendo
+ * (ele acabou de mandar o comando). */
+void log_reply(const char *fmt, ...);
+
 #endif

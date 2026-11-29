@@ -374,12 +374,12 @@ static void print_info()
     {
         snprintf(sink_text, sizeof(sink_text), "nenhum");
     }
-    log_line("config id=%u gravado=%u modo=%s papel=%s usb=%d coletor=%s "
+    log_reply("config id=%u gravado=%u modo=%s papel=%s usb=%d coletor=%s "
              "mac=%02X:%02X:%02X:%02X:%02X:%02X",
              s_node_id, node_cfg_id(), mode_name(s_role.mode),
              role_name(s_role.role), usb_host_present() ? 1 : 0, sink_text,
              mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
-    log_line("led modo=%s brilho=%u%% janela=%s", led_mode_name(s_led.mode),
+    log_reply("led modo=%s brilho=%u%% janela=%s", led_mode_name(s_led.mode),
              s_led.level_pct,
              led_service_window_open(&s_led, millis()) ? "aberta" : "fechada");
     /* up: segundos desde o boot (volta a 0 se o chip reiniciou); reset: por que reiniciou;
@@ -387,13 +387,13 @@ static void print_info()
      * fio do ECHO solto ou nada na frente). */
     if (s_echo_seen)
     {
-        log_line("fw=%s reset=%s up=%" PRIu32 " eco=ha %" PRIu32 " s", FW_GIT,
+        log_reply("fw=%s reset=%s up=%" PRIu32 " eco=ha %" PRIu32 " s", FW_GIT,
                  s_reset_reason, millis() / 1000u,
                  (millis() - s_last_echo_ms) / 1000u);
     }
     else
     {
-        log_line("fw=%s reset=%s up=%" PRIu32 " eco=nunca", FW_GIT,
+        log_reply("fw=%s reset=%s up=%" PRIu32 " eco=nunca", FW_GIT,
                  s_reset_reason, millis() / 1000u);
     }
 }
@@ -408,12 +408,12 @@ static void run_command(const cmd_t &cmd)
     case CMD_ID:
         node_cfg_save_id(cmd.id);
         s_node_id = cmd.id;
-        log_line("ok id=%u gravado", s_node_id);
+        log_reply("ok id=%u gravado", s_node_id);
         break;
     case CMD_ROLE:
         node_cfg_save_mode(cmd.mode);
         role_set_mode(&s_role, cmd.mode, usb_host_present());
-        log_line("ok modo=%s gravado", mode_name(cmd.mode));
+        log_reply("ok modo=%s gravado", mode_name(cmd.mode));
         if (s_role.role != before)
         {
             on_role_changed();
@@ -425,17 +425,17 @@ static void run_command(const cmd_t &cmd)
         s_node_id = default_id(mac);
         role_set_mode(&s_role, ROLE_MODE_AUTO, usb_host_present());
         led_init(&s_led, node_cfg_led_mode(), node_cfg_led_level(), millis());
-        log_line("ok flash limpa; id=%u modo=auto led=servico", s_node_id);
+        log_reply("ok flash limpa; id=%u modo=auto led=servico", s_node_id);
         break;
     case CMD_LED_MODE:
         node_cfg_save_led_mode(cmd.led_mode);
         led_set_mode(&s_led, cmd.led_mode, millis());
-        log_line("ok led=%s gravado", led_mode_name(cmd.led_mode));
+        log_reply("ok led=%s gravado", led_mode_name(cmd.led_mode));
         break;
     case CMD_LED_LEVEL:
         node_cfg_save_led_level(cmd.led_level);
         led_set_level(&s_led, cmd.led_level);
-        log_line("ok led brilho=%u%% gravado", s_led.level_pct);
+        log_reply("ok led brilho=%u%% gravado", s_led.level_pct);
         break;
     case CMD_INFO:
         print_info();
@@ -467,7 +467,7 @@ static void poll_commands()
         status = cmd_line_feed(&s_cmd_line, (char)c); /* cast: c é 0..255 */
         if (status == CMD_LINE_TOO_LONG)
         {
-            log_line("linha de comando longa demais descartada; use: %s", CMD_USAGE);
+            log_reply("linha de comando longa demais descartada; use: %s", CMD_USAGE);
         }
         else if (status == CMD_LINE_READY)
         {
@@ -478,11 +478,11 @@ static void poll_commands()
             }
             else if (result == CMD_ERR_ARG)
             {
-                log_line("comando com argumento invalido; use: %s", CMD_USAGE);
+                log_reply("comando com argumento invalido; use: %s", CMD_USAGE);
             }
             else if (result == CMD_ERR_UNKNOWN)
             {
-                log_line("comando desconhecido; use: %s", CMD_USAGE);
+                log_reply("comando desconhecido; use: %s", CMD_USAGE);
             }
             else
             {

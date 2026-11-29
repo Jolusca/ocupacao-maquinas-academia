@@ -79,6 +79,47 @@ class VerificacoesDeProntidaoTests(unittest.TestCase):
         self.assertEqual(r["nos"][2]["offline"], 1)
 
 
+class PartidaDaPonteTests(unittest.TestCase):
+    # Ao iniciar, a ponte grava os nós que estavam no banco como OFFLINE (com o seq antigo). Isso é o
+    # estado de partida, não um nó que caiu: não pode reprovar C1 nem C4, nem fazer um nó que nunca
+    # falou parecer presente em P1.
+    PARTIDA = [
+        "22:55:08 N01 maquina_1: livre, seq=66, OFFLINE",
+        "22:55:08 N02 maquina_2: livre, seq=77, OFFLINE",
+        "22:55:08 N03 maquina_3: OCUPADA, seq=4, OFFLINE",
+    ]
+
+    def test_linhas_de_partida_nao_contam_como_nos_nem_como_offline(self):
+        r = analisar(self.PARTIDA + [quadro("22:55:13", 2, 3), quadro("22:55:14", 1, 18)])
+        self.assertEqual(sorted(r["nos"]), [1, 2])  # o N03 nunca falou
+        for no in r["nos"].values():
+            self.assertEqual((no["offline"], no["reinicios"], no["quadros"]), (0, 0, 1))
+
+    def test_partida_com_seq_antigo_nao_vira_reinicio(self):
+        r = analisar(self.PARTIDA + [quadro("22:55:13", 2, 3), quadro("22:55:28", 2, 4)])
+        self.assertEqual(r["nos"][2]["reinicios"], 0)
+        self.assertEqual(r["nos"][2]["perdidos"], 0)
+
+    def test_no_que_so_aparece_na_partida_nao_conta_como_presente(self):
+        r = analisar(self.PARTIDA + [quadro("22:55:14", 1, 18)])
+        texto, ok = formatar(r, nos_esperados=[1, 2])
+        self.assertFalse(ok)
+        self.assertRegex(texto, r"P1: FALHOU.*N02")
+
+    def test_no_que_falou_e_depois_cai_ainda_conta_offline(self):
+        r = analisar(self.PARTIDA + [
+            quadro("22:55:13", 2, 3),
+            quadro("22:57:00", 2, 3, situacao="OFFLINE"),
+        ])
+        self.assertEqual(r["nos"][2]["offline"], 1)
+
+    def test_log_so_com_a_partida_nao_tem_nenhum_no(self):
+        r = analisar(self.PARTIDA)
+        self.assertEqual(r["nos"], {})
+        _, ok = formatar(r)
+        self.assertFalse(ok)  # nenhum quadro: o teste não aconteceu
+
+
 class LogRealDaPonteTests(unittest.TestCase):
     def test_eventos_impressos_pelo_log_da_ponte_sao_contados(self):
         # Prova de ponta a ponta: o que server.bridge.log escreve é o que o analisa_log procura.

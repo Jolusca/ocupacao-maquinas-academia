@@ -109,7 +109,13 @@ def analisar(linhas):
                 primeira = hora
             ultima = hora
         if achou is not None:
-            no = r["nos"].setdefault(int(achou.group(4)), _novo_no())
+            numero = int(achou.group(4))
+            if achou.group(7) == "OFFLINE" and numero not in r["nos"]:
+                # Estado de partida: ao iniciar, a ponte grava como OFFLINE os nós que estavam no
+                # banco (com o seq antigo). Um nó que ainda não falou neste log não "caiu", e essa
+                # linha não prova que ele esteja presente: ignora.
+                continue
+            no = r["nos"].setdefault(numero, _novo_no())
             _registrar_quadro(no, int(achou.group(6)), achou.group(5), achou.group(7), hora)
         elif RE_VIGIA.search(linha):
             r["vigia"] += 1

@@ -18,10 +18,15 @@ os quadros que o coletor escreve na serial sao ignorados aqui.
 """
 import argparse
 import glob
+import re
 import sys
 import time
 
 import serial
+
+# O log de acompanhamento do firmware ("# up=12 dist=...") sai uma vez por segundo e polui; a linha de
+# `info` "# fw=... up=..." tambem tem "up=", por isso o filtro exige o "dist=" logo depois.
+LOG_PERIODICO = re.compile(r"^# up=\d+ dist=")
 
 
 def porta_padrao():
@@ -52,7 +57,7 @@ def main():
     while time.time() < fim:
         linha = s.readline().decode("utf-8", "replace").strip()
         # Mostra so as respostas do comando; o log de acompanhamento "up=" polui.
-        if linha.startswith("# ") and "up=" not in linha:
+        if linha.startswith("# ") and not LOG_PERIODICO.search(linha):
             print(linha)
             respondeu = True
     if not respondeu:

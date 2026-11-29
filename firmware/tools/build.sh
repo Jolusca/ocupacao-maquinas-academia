@@ -21,7 +21,15 @@ cp app/config.h build/sketch/
 cp hal/*.h hal/*.c hal/*.cpp build/sketch/
 cp "$CORE_DIR"/*.h "$CORE_DIR"/*.c build/sketch/
 
-arduino-cli compile --fqbn "$FQBN" --output-dir build/out build/sketch
+# Versão gravada no nó (aparece no boot e no comando `info`): commit curto, com "-dirty" se há
+# alteração não commitada. Fora de um repositório git fica "desconhecida".
+FW_GIT="$(git describe --always --dirty 2>/dev/null || echo desconhecida)"
+# So letras, numeros, '-' e '.' entram no -D (nada de espaco ou aspas na linha de comando).
+FW_GIT="$(printf '%s' "$FW_GIT" | tr -c 'A-Za-z0-9.-' '_')"
+
+arduino-cli compile --fqbn "$FQBN" \
+    --build-property "compiler.cpp.extra_flags=-DFW_GIT_RAW=$FW_GIT" \
+    --output-dir build/out build/sketch
 
 if [ "${1:-}" = "upload" ]; then
     arduino-cli upload --fqbn "$FQBN" -p "${2:?informe a porta, ex.: /dev/ttyACM0}" --input-dir build/out build/sketch

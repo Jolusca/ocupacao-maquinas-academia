@@ -16,6 +16,7 @@
  * puro; este arquivo só liga as peças. */
 #include <Arduino.h>
 #include <esp_mac.h>
+#include <esp_system.h>
 #include <inttypes.h>
 #include <string.h>
 
@@ -45,7 +46,6 @@ static const int RX_QUEUE_LEN = 16;
 /* De quanto em quanto tempo olhar a USB para decidir o papel. */
 static const uint32_t ROLE_POLL_MS = 200;
 /* Tamanho máximo de uma linha de comando; o que passar disso é descartado. */
-static const size_t CMD_LINE_LEN = 48;
 /* De quanto em quanto tempo atualizar o LED de estado. O padrão mais rápido
  * pisca a cada 100 ms, então 50 ms basta para ele sair certo. */
 static const uint32_t LED_POLL_MS = 50;
@@ -77,12 +77,54 @@ static uint32_t s_last_sample_ms = 0;
 static uint32_t s_last_log_ms = 0;
 static int16_t s_dist_cm = -1;
 static int16_t s_filtered_cm = -1;
-static char s_cmd_line[CMD_LINE_LEN];
-static size_t s_cmd_len = 0;
+static cmd_line_t s_cmd_line;
 static led_t s_led;
 static led_rgb_t s_led_last = { 0, 0, 0 }; /* última cor enviada ao LED */
 static uint32_t s_last_led_ms = 0;
 static bool s_hw_fault = false; /* o rádio ou o sensor não iniciou */
+static const char *s_reset_reason = "?"; /* por que o chip reiniciou da última vez */
+static uint32_t s_last_echo_ms = 0;      /* millis() da última leitura com eco */
+static bool s_echo_seen = false;         /* já houve alguma leitura com eco? */
+
+/* Versão gravada: tools/build.sh passa -DFW_GIT_RAW=<commit>[-dirty] (sem aspas, para não
+ * depender de como o arduino-cli trata aspas) e aqui vira texto. Sem ela (compilação à mão)
+ * o nó diz que a versão é desconhecida em vez de inventar uma. */
+#ifdef FW_GIT_RAW
+#define FW_STR_(x) #x
+#define FW_STR(x) FW_STR_(x)
+#define FW_GIT FW_STR(FW_GIT_RAW)
+#else
+#define FW_GIT "desconhecida"
+#endif
+
+static const char *reset_reason_name(esp_reset_reason_t reason)
+{
+    switch (reason)
+    {
+    case ESP_RST_POWERON:
+        return "POWERON";
+    case ESP_RST_EXT:
+        return "EXT";
+    case ESP_RST_SW:
+        return "SW";
+    case ESP_RST_PANIC:
+        return "PANIC";
+    case ESP_RST_INT_WDT:
+        return "INT_WDT";
+    case ESP_RST_TASK_WDT:
+        return "TASK_WDT";
+    case ESP_RST_WDT:
+        return "WDT";
+    case ESP_RST_DEEPSLEEP:
+        return "DEEPSLEEP";
+    case ESP_RST_BROWNOUT:
+        return "BROWNOUT";
+    case ESP_RST_USB:
+        return "USB";
+    default:
+        return "OUTRO";
+    }
+}
 
 /* Relógio da lógica e do roteiro; CFG_TIME_SCALE > 1 acelera para
  * demonstrações. */
@@ -340,6 +382,20 @@ static void print_info()
     log_line("led modo=%s brilho=%u%% janela=%s", led_mode_name(s_led.mode),
              s_led.level_pct,
              led_service_window_open(&s_led, millis()) ? "aberta" : "fechada");
+    /* up: segundos desde o boot (volta a 0 se o chip reiniciou); reset: por que reiniciou;
+     * eco: há quantos segundos o sensor teve a última leitura com eco ("nunca" desde o boot:
+     * fio do ECHO solto ou nada na frente). */
+    if (s_echo_seen)
+    {
+        log_line("fw=%s reset=%s up=%" PRIu32 " eco=ha %" PRIu32 " s", FW_GIT,
+                 s_reset_reason, millis() / 1000u,
+                 (millis() - s_last_echo_ms) / 1000u);
+    }
+    else
+    {
+        log_line("fw=%s reset=%s up=%" PRIu32 " eco=nunca", FW_GIT,
+                 s_reset_reason, millis() / 1000u);
+    }
 }
 
 static void run_command(const cmd_t &cmd)
@@ -396,36 +452,46 @@ static void poll_commands()
     cmd_t cmd;
     int result;
     int c;
+    cmd_line_status_t status;
+    uint8_t budget;
 
-    while (Serial.available() > 0)
+    /* No máximo 255 bytes por volta, para um fluxo sem fim na USB não segurar o laço
+     * (o watchdog do laço e o sinal de vida dependem de ele voltar sempre). */
+    for (budget = 255u; (budget > 0u) && (Serial.available() > 0); budget--)
     {
         c = Serial.read();
         if (c < 0)
         {
             return;
         }
-        if (c != '\n')
+        status = cmd_line_feed(&s_cmd_line, (char)c); /* cast: c é 0..255 */
+        if (status == CMD_LINE_TOO_LONG)
         {
-            if (s_cmd_len < (CMD_LINE_LEN - 1))
+            log_line("linha de comando longa demais descartada; use: %s", CMD_USAGE);
+        }
+        else if (status == CMD_LINE_READY)
+        {
+            result = cmd_parse(s_cmd_line.buf, &cmd);
+            if (result == CMD_OK)
             {
-                s_cmd_line[s_cmd_len++] = (char)c; /* cast: c é 0..255 */
+                run_command(cmd);
             }
-            continue;
+            else if (result == CMD_ERR_ARG)
+            {
+                log_line("comando com argumento invalido; use: %s", CMD_USAGE);
+            }
+            else if (result == CMD_ERR_UNKNOWN)
+            {
+                log_line("comando desconhecido; use: %s", CMD_USAGE);
+            }
+            else
+            {
+                /* CMD_ERR_EMPTY: linha vazia, ignorada em silêncio */
+            }
         }
-        s_cmd_line[s_cmd_len] = '\0';
-        s_cmd_len = 0;
-        result = cmd_parse(s_cmd_line, &cmd);
-        if (result == CMD_OK)
+        else
         {
-            run_command(cmd);
-        }
-        else if (result == CMD_ERR_ARG)
-        {
-            log_line("comando com argumento invalido; use: %s", CMD_USAGE);
-        }
-        else if (result == CMD_ERR_UNKNOWN)
-        {
-            log_line("comando desconhecido; use: %s", CMD_USAGE);
+            /* CMD_LINE_PENDING: ainda faltam caracteres */
         }
     }
 }
@@ -457,12 +523,13 @@ static void init_sensor()
 
 static void log_boot(const uint8_t mac[6])
 {
-    log_line("boot papel=%s modo=%s no=N%02u mac=%02X:%02X:%02X:%02X:%02X:%02X "
-             "canal=%d fonte=%s escala=%u led=%s brilho=%u%%",
-             role_name(s_role.role), mode_name(s_role.mode), s_node_id, mac[0],
-             mac[1], mac[2], mac[3], mac[4], mac[5], CFG_CHANNEL,
-             CFG_USE_SENSOR ? "hcsr04" : "simulada", CFG_TIME_SCALE,
-             led_mode_name(s_led.mode), s_led.level_pct);
+    log_line("boot fw=%s reset=%s papel=%s modo=%s no=N%02u "
+             "mac=%02X:%02X:%02X:%02X:%02X:%02X canal=%d fonte=%s escala=%u "
+             "led=%s brilho=%u%%",
+             FW_GIT, s_reset_reason, role_name(s_role.role),
+             mode_name(s_role.mode), s_node_id, mac[0], mac[1], mac[2], mac[3],
+             mac[4], mac[5], CFG_CHANNEL, CFG_USE_SENSOR ? "hcsr04" : "simulada",
+             CFG_TIME_SCALE, led_mode_name(s_led.mode), s_led.level_pct);
 }
 
 /* Este nó mede uma máquina agora? Precisa de número; o coletor só mede se
@@ -521,6 +588,8 @@ void setup()
      * for impresso antes da conexão fica na fila do núcleo e sai ao abrir. */
 
     esp_read_mac(mac, ESP_MAC_WIFI_STA);
+    s_reset_reason = reset_reason_name(esp_reset_reason());
+    cmd_line_init(&s_cmd_line);
     s_node_id = load_id(mac);
     role_init(&s_role, node_cfg_mode(), usb_host_present());
     sink_init(&s_link);
@@ -538,6 +607,11 @@ void setup()
     {
         log_line("sem numero de no: envie o comando 'id N'");
     }
+    /* Watchdog do laço: o núcleo realimenta a cada volta do loop(). Um travamento do rádio,
+     * do sensor ou da USB que impeça o laço de voltar por 5 s reinicia o chip (e o `info`
+     * mostra reset=TASK_WDT), em vez de o nó ficar mudo até alguém mexer nele. O pior
+     * bloqueio normal de uma volta é de cerca de 0,2 s. */
+    enableLoopWDT();
 }
 
 void loop()
@@ -567,6 +641,11 @@ void loop()
 #else
         s_dist_cm = dist_fake_read(now);
 #endif
+        if (s_dist_cm >= 0)
+        {
+            s_echo_seen = true;
+            s_last_echo_ms = real;
+        }
         s_filtered_cm = filter_median3(&s_filter, s_dist_cm);
         changed = occ_update(&s_occ, now, s_filtered_cm);
         if (changed)

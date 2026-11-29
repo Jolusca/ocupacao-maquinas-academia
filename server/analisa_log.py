@@ -1,11 +1,15 @@
 # Analisa o log da ponte de um teste prolongado e confere os critérios C1 a C5 do roteiro
 # (docs/02-planejamento/Roteiro de Teste Prolongado). Não precisa de placa nem de banco.
 #
-# Grave o log da ponte com a hora de cada linha:
-#   python3 -m server.bridge 2>&1 | tee ~/teste-prolongado-2.log
+# Grave o log da ponte (cada linha já começa com a hora):
+#   venv/bin/python -m server.bridge 2>&1 | tee -a ~/testes/etapa2.log
 # e depois rode, da raiz do repositório:
-#   python3 -m server.analisa_log ~/teste-prolongado-2.log
-#   python3 -m server.analisa_log ~/teste-prolongado-2.log --alvo-parado --limite-perda 5
+#   venv/bin/python -m server.analisa_log ~/testes/etapa2.log
+#   venv/bin/python -m server.analisa_log ~/testes/etapa2.log --alvo-parado --nos 1,2 --duracao-min 480
+#
+# Além de C1 a C5, confere C8 (nenhum erro ao gravar no Mongo) e as pré-condições do teste, para
+# um log que não prova nada não passar: P1 (todos os nós de --nos falaram), P2 (o log tem pelo
+# menos --duracao-min minutos) e P3 (todo nó foi ouvido até o fim do log).
 #
 # Sai com 0 se nenhum critério FALHOU e com 1 se algum falhou (ou se não há nenhum quadro).
 # Os quadros precisam estar no log: a ponte os imprime tanto com --dry-run quanto gravando
@@ -25,6 +29,7 @@ RE_QUADRO = re.compile(
     r"(\d\d):(\d\d):(\d\d) N(\d\d) .*?: (livre|OCUPADA), seq=(\d+), (online|OFFLINE)")
 RE_HORA = re.compile(r"^(\d\d):(\d\d):(\d\d) ")
 RE_VIGIA = re.compile(r"serial muda há \d+ s; reiniciando a placa")
+SILENCIO_NO_FIM_MAXIMO_S = 90  # um nó vivo fala a cada 15 s; passando disto o log acabou sem ele
 
 
 def _novo_no():
@@ -51,7 +56,8 @@ def _a_frente(seq, anterior):
 def _registrar_quadro(no, seq, estado, situacao, hora):
     anterior = no["ultimo_seq"]
     if anterior is not None and seq == anterior:
-        no["repetidos"] += 1
+        if situacao != "OFFLINE":  # a linha OFFLINE repete o último seq: é o aviso, não um reenvio
+            no["repetidos"] += 1
     else:
         if anterior is not None:
             if seq > anterior:
@@ -116,6 +122,7 @@ def analisar(linhas):
     if primeira is not None:
         r["duracao_s"] = ultima - primeira
     for no in r["nos"].values():
+        no["mudo_no_fim_s"] = ultima - no["ultima_hora"] if ultima is not None else 0
         if no["offline_agora"]:
             no["offline_total_s"] += ultima - no["offline_desde"]
         total = no["quadros"] + no["perdidos"]
@@ -128,8 +135,10 @@ def _hms(segundos):
     return f"{horas}:{resto // 60:02d}:{resto % 60:02d}"
 
 
-def formatar(r, alvo_parado=False, limite_perda=LIMITE_PERDA_PADRAO_PCT):
-    # out: (texto do relatório, True se nenhum critério FALHOU).
+def formatar(r, alvo_parado=False, limite_perda=LIMITE_PERDA_PADRAO_PCT,
+             nos_esperados=None, duracao_min_s=None):
+    # nos_esperados: números dos nós que precisam aparecer (P1); duracao_min_s: duração mínima do
+    # log em segundos (P2). out: (texto do relatório, True se nenhum critério FALHOU).
     linhas = [f"Duração do log: {_hms(r['duracao_s'])}",
               f"Aberturas da porta serial: {r['aberturas']}; quadros ignorados: {r['ignorados']}; "
               f"erros ao gravar no Mongo: {r['erros_mongo']}", ""]
@@ -151,6 +160,7 @@ def formatar(r, alvo_parado=False, limite_perda=LIMITE_PERDA_PADRAO_PCT):
     mudancas = sum(n["mudancas"] for n in nos)
     offlines = sum(n["offline"] for n in nos)
     pior = max(n["perda_pct"] for n in nos)
+    mudos = sorted(numero for numero, n in r["nos"].items() if n["mudo_no_fim_s"] > SILENCIO_NO_FIM_MAXIMO_S)
     criterios = [
         ("C1", f"reinícios inesperados dos nós: {reinicios} (esperado 0)",
          "OK" if reinicios == 0 else "FALHOU"),
@@ -162,7 +172,20 @@ def formatar(r, alvo_parado=False, limite_perda=LIMITE_PERDA_PADRAO_PCT):
          "OK" if offlines == 0 else "FALHOU"),
         ("C5", f"pior perda de quadros: {pior:.1f}% (limite {limite_perda:g}%)",
          "OK" if pior <= limite_perda else "FALHOU"),
+        ("C8", f"erros ao gravar no Mongo: {r['erros_mongo']} (esperado 0)",
+         "OK" if r["erros_mongo"] == 0 else "FALHOU"),
     ]
+    if nos_esperados:
+        faltam = sorted(set(nos_esperados) - set(r["nos"]))
+        criterios.append(("P1", "nós esperados presentes no log" if not faltam else
+                          "nó(s) que nunca falaram: " + ", ".join(f"N{n:02d}" for n in faltam),
+                          "OK" if not faltam else "FALHOU"))
+    if duracao_min_s is not None:
+        criterios.append(("P2", f"duração do log: {_hms(r['duracao_s'])} (mínimo {_hms(duracao_min_s)})",
+                          "OK" if r["duracao_s"] >= duracao_min_s else "FALHOU"))
+    criterios.append(("P3", "todos os nós ouvidos até o fim do log" if not mudos else
+                      "nó(s) mudos no fim do log: " + ", ".join(f"N{n:02d}" for n in mudos),
+                      "OK" if not mudos else "FALHOU"))
     linhas.append("")
     for codigo, texto, veredito in criterios:
         linhas.append(f"{codigo}: {veredito:<8} {texto}")
@@ -177,9 +200,12 @@ def formatar(r, alvo_parado=False, limite_perda=LIMITE_PERDA_PADRAO_PCT):
 
 def main(argv=None, saida=sys.stdout):
     ap = argparse.ArgumentParser(description="Analisa o log da ponte de um teste prolongado.")
-    ap.add_argument("log", help="arquivo gravado com: python3 -m server.bridge 2>&1 | tee ARQUIVO")
+    ap.add_argument("log", help="arquivo gravado com: venv/bin/python -m server.bridge 2>&1 | tee -a ARQUIVO")
     ap.add_argument("--alvo-parado", action="store_true",
                     help="o alvo ficou parado: qualquer mudança de estado reprova o C3")
+    ap.add_argument("--nos", metavar="N,N", help="nós que precisam aparecer no log, ex.: 1,2 (P1)")
+    ap.add_argument("--duracao-min", type=float, metavar="MIN",
+                    help="duração mínima do log em minutos, ex.: 480 para 8 h (P2)")
     ap.add_argument("--limite-perda", type=float, default=LIMITE_PERDA_PADRAO_PCT, metavar="PCT",
                     help=f"perda de quadros aceita, em %% (padrão {LIMITE_PERDA_PADRAO_PCT:g})")
     args = ap.parse_args(argv)
@@ -188,7 +214,14 @@ def main(argv=None, saida=sys.stdout):
             linhas = arquivo.readlines()
     except OSError as erro:
         raise SystemExit(f"não consegui ler {args.log}: {erro.strerror}")
-    texto, ok = formatar(analisar(linhas), args.alvo_parado, args.limite_perda)
+    nos_esperados = None
+    if args.nos:
+        try:
+            nos_esperados = [int(n) for n in args.nos.split(",")]
+        except ValueError:
+            raise SystemExit("--nos precisa ser uma lista de números, ex.: 1,2")
+    duracao_min_s = args.duracao_min * 60 if args.duracao_min is not None else None
+    texto, ok = formatar(analisar(linhas), args.alvo_parado, args.limite_perda, nos_esperados, duracao_min_s)
     print(texto, file=saida)
     return 0 if ok else 1
 

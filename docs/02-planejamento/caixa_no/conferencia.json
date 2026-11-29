@@ -52,7 +52,7 @@
     "chanfro_na_mesa_mm": 0.6,
     "raio_dos_cantos_mm": 3.0,
     "pilar_inserto_parede_mm": 2.55,
-    "area_do_texto_mais_fina_que_0,8mm": "0.5%",
+    "area_do_texto_mais_fina_que_0,8mm": "0.0%",
     "velcro": {
       "retangulo_mm": [
         44.0,
@@ -78,39 +78,32 @@
     "folga_aba_ao_plugue_mm": 2.45
   },
   "texto": {
-    "rotulos": [
-      "N01",
-      "N02"
-    ],
+    "rotulos": [],
     "altura_mm": 8.0,
     "profundidade_mm": 0.6,
-    "volume_gravado_mm3": {
-      "N01": 54.4,
-      "N02": 56.6
-    },
+    "volume_gravado_mm3": {},
     "limites_mm": [
       [
-        15.1,
-        17.8,
-        29.4
+        0.0,
+        0.0,
+        0.0
       ],
       [
-        36.9,
-        25.8,
-        31.0
+        2.0,
+        2.0,
+        0.0
       ]
     ]
   },
   "pecas_stl": {
     "base": 32.57,
-    "tampa_N01": 13.05,
-    "tampa_N02": 13.05,
+    "tampa": 13.11,
     "teste_sensor": 8.37,
     "teste_usb": 4.05,
     "teste_inserto": 6.49
   },
   "volume_base_cm3": 32.57,
-  "volume_tampa_cm3": 13.05,
+  "volume_tampa_cm3": 13.11,
   "colisoes": {
     "placa_perfurada": {
       "na_base_mm3": 0.0,

@@ -47,7 +47,7 @@ corte = lid.section(plane_origin=[0, 0, C.H_EXT - 0.3], plane_normal=[0, 0, 1]) 
 for linha in corte.discrete:
     ax.plot(linha[:, 0], linha[:, 1], color="#5a4630", lw=1.1)
 ax.set_aspect("equal"); ax.grid(alpha=0.3)
-ax.set_title("Tampa N01 vista de fora (corte a 0,3 mm da face): texto, bolsos dos ímãs e furos dos parafusos", fontsize=9, fontweight="bold")
+ax.set_title("Tampa única vista de fora (corte a 0,3 mm da face): bolsos dos ímãs, rebaixos dos parafusos e marcas de velcro", fontsize=9, fontweight="bold")
 ax.set_xlabel("x (mm)"); ax.set_ylabel("y (mm)")
 e = dados["externa_mm"]
 fig.suptitle(f"Caixa do nó (rascunho v2): {e[0]:.0f} × {e[1]:.0f} × {e[2]:.0f} mm externos  |  plugue USB-C em laranja, ímãs em vermelho, conector do sensor em roxo", fontsize=12)

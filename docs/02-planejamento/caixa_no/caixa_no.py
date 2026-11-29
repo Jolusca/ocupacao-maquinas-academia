@@ -115,7 +115,9 @@ TIE_SLOT_AT = 9.0                    # distância da fenda até a parede
 
 # --- número do nó gravado no lado de fora da tampa
 TEXT_H, TEXT_DEPTH = 8.0, 0.6
-NODE_LABELS = ("N01", "N02")
+# Rótulos gravados na tampa. (None,) = TAMPA ÚNICA, sem número (decidido em 29/11/2026): o número do nó mora no firmware (flash) e pode mudar,
+# e a face de fora da tampa fica contra a máquina; o nó é identificado por etiqueta numa face visível. Para voltar a gravar: ("N01", "N02").
+NODE_LABELS = (None,)
 
 # --- fixação provisória por velcro: 4 cantos em L gravados (0,4 mm) na face de fora para alinhar a tira
 VELCRO = True
@@ -410,7 +412,8 @@ def build_lid(label):
     # o bolso fica virado para cima, sem ponte; um bolso aberto para fora exigiria uma ponte de 10 mm na primeira camada (Hubs: < 5 mm).
     for mx in mag_cx:
         cuts.append(cyl(mx, mag_cy, Z_TOP_BASE - MAG_BOSS_H - 1, H_EXT - MAG_SKIN, (MAG_D + MAG_CLEAR_D) / 2))
-    cuts.append(text_mesh(label))
+    if label:
+        cuts.append(text_mesh(label))
     if VELCRO:
         cuts.append(marcas_velcro())
     return D(body, *cuts)
@@ -462,7 +465,7 @@ def main(out):
     lids = {rot: build_lid(rot) for rot in NODE_LABELS}
     lid = lids[NODE_LABELS[0]]
     saidas = {"base": base}
-    saidas.update({f"tampa_{rot}": em_posicao_de_impressao(m) for rot, m in lids.items()})
+    saidas.update({("tampa" if rot is None else f"tampa_{rot}"): em_posicao_de_impressao(m) for rot, m in lids.items()})
     # peças de teste de encaixe: só as fatias que importam, imprimem em minutos antes da caixa inteira
     saidas["teste_sensor"] = trimesh.boolean.intersection(
         [base, box(sensor_x0 - 6, L_EXT, 0, W_EXT, 0, Z_SENSOR_FRONT + 1.5)], engine="manifold")
@@ -516,12 +519,15 @@ def main(out):
     if folga_aba < 0.5:
         erros.append(f"aba a {folga_aba:.2f} mm do plugue (mínimo 0,5)")
     # texto: dentro da tampa, longe dos reforços dos ímãs e gravado de verdade (cada nó gera uma tampa diferente)
-    tb = text_mesh(NODE_LABELS[0]).bounds
-    if not (WALL + 1 <= tb[0][0] and tb[1][0] <= mag_cx[0] - MAG_BOSS_D / 2 - 1 and WALL + 1 <= tb[0][1] and tb[1][1] <= W_EXT - WALL - 1):
+    rotulos = [r for r in NODE_LABELS if r]
+    tb = text_mesh(rotulos[0]).bounds if rotulos else np.array([[0.0, 0.0, 0.0], [WALL, WALL, 0.0]])   # sem texto: "caixa" mínima do texto = a parede
+    if rotulos and not (WALL + 1 <= tb[0][0] and tb[1][0] <= mag_cx[0] - MAG_BOSS_D / 2 - 1 and WALL + 1 <= tb[0][1] and tb[1][1] <= W_EXT - WALL - 1):
         erros.append(f"texto fora da área livre da tampa: {np.round(tb, 1).tolist()}")
     placa_tampa = box(0, L_EXT, 0, W_EXT, Z_TOP_BASE, H_EXT)
     texto_mm3 = {}
     for rot, l in lids.items():
+        if rot is None:
+            continue
         vt = text_mesh(rot)
         dentro, sobra = overlap(vt, placa_tampa), overlap(vt, l)     # o texto tem de ter volume na placa e a região dele tem de estar vazia
         texto_mm3[rot] = round(dentro, 1)
@@ -531,8 +537,8 @@ def main(out):
     if LID_T - TEXT_DEPTH < 1.0:
         erros.append("texto profundo demais para a tampa")
     # traço do texto >= 2 larguras de bico (0,8 mm): a "abertura" (erodir e dilatar 0,4 mm) só remove o que é mais fino que 0,8 mm
-    forma = texto_forma(NODE_LABELS[0])
-    perda_texto = (forma.area - forma.buffer(-0.4).buffer(0.4).area) / forma.area
+    forma = texto_forma(rotulos[0]) if rotulos else None
+    perda_texto = (forma.area - forma.buffer(-0.4).buffer(0.4).area) / forma.area if rotulos else 0.0
     if perda_texto > 0.02:
         erros.append(f"traço do texto fino demais para o bico de 0,4 mm ({perda_texto:.1%} da área é mais fina que 0,8 mm)")
 
@@ -604,7 +610,7 @@ def main(out):
                            "distancia_do_led_a_parede_mm": round(led_x - WALL, 1)} if LED_JANELA else None),
         "faixa_do_conector_mm": {"conector_sai": CONN_OUT, "sobra_para_o_fio": round(folga_faixa, 1)},
         "abracadeira": {"folga_fenda_ao_plugue_mm": round(folga_fenda, 2), "folga_aba_ao_plugue_mm": round(folga_aba, 2)},
-        "texto": {"rotulos": list(NODE_LABELS), "altura_mm": TEXT_H, "profundidade_mm": TEXT_DEPTH, "volume_gravado_mm3": texto_mm3, "limites_mm": np.round(tb, 1).tolist()},
+        "texto": {"rotulos": [r for r in NODE_LABELS if r], "altura_mm": TEXT_H, "profundidade_mm": TEXT_DEPTH, "volume_gravado_mm3": texto_mm3, "limites_mm": np.round(tb, 1).tolist()},
         "pecas_stl": {k: round(v.volume / 1000, 2) for k, v in saidas.items()},
         "volume_base_cm3": round(base.volume / 1000, 2), "volume_tampa_cm3": round(lid.volume / 1000, 2),
         "colisoes": relatorio, "erros": erros,

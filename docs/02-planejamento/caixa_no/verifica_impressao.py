@@ -72,7 +72,7 @@ if __name__ == "__main__":
     out = Path(tempfile.mkdtemp())
     base, lid, comp, dados = C.main(out)
     from trimesh import load
-    pecas = {"base": base, "tampa_N01": load(out / "tampa_N01.stl"), "teste_inserto": load(out / "teste_inserto.stl")}
+    pecas = {"base": base, "tampa": load(out / "tampa.stl"), "teste_inserto": load(out / "teste_inserto.stl")}
     pior = 0.0
     for nome, m in pecas.items():
         ruins, n = analisa(nome, m)

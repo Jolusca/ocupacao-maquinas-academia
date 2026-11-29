@@ -583,7 +583,12 @@ def main(out):
 
     # as conferências acima foram feitas no sistema de eixos original; agora reflete tudo e grava
     cy_sensor = (W_EXT - sensor_cy) if ESPELHAR_Y else sensor_cy
+    # parafusos M4 x 8 mm só para VISUALIZAR a caixa fechada (cabeça rente ao rebaixo, haste dentro do inserto); não entram em nenhuma verificação
+    cab_z0 = H_EXT - SCREW_CBORE_DEPTH
+    parafusos = {f"parafuso_{i + 1}": U(cyl(px, py, cab_z0, cab_z0 + SCREW_HEAD_H, 4.0, 32), cyl(px, py, cab_z0 - 8.0, cab_z0 + 0.5, 2.0, 24))
+                 for i, (px, py) in enumerate(screw_pts)}
     if ESPELHAR_Y:
+        parafusos = {k: espelha_y(v) for k, v in parafusos.items()}
         base = espelha_y(base)
         lids = {k: espelha_y(v) for k, v in lids.items()}
         lid = lids[NODE_LABELS[0]]
@@ -592,6 +597,10 @@ def main(out):
     for nome, m in saidas.items():
         assert m.is_watertight and m.volume > 0, f"{nome} inválida"
         m.export(out / f"{nome}.stl")
+    # modelos só para VISUALIZAÇÃO (NÃO imprimir): tampa na posição montada, componentes internos e parafusos; usados por visualizador.py
+    (out / "montagem").mkdir(exist_ok=True)
+    for nome, m in {"tampa": lid, **{f"comp_{k}": v for k, v in comp.items()}, **parafusos}.items():
+        m.export(out / "montagem" / f"{nome}.stl")
 
     dados = {
         "espelhada_em_y": ESPELHAR_Y,

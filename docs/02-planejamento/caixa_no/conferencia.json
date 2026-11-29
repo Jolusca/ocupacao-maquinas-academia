@@ -51,7 +51,7 @@
     },
     "chanfro_na_mesa_mm": 0.6,
     "raio_dos_cantos_mm": 3.0,
-    "pilar_inserto_parede_mm": 2.4,
+    "pilar_inserto_parede_mm": 2.55,
     "area_do_texto_mais_fina_que_0,8mm": "0.5%",
     "velcro": {
       "retangulo_mm": [
@@ -102,15 +102,15 @@
     ]
   },
   "pecas_stl": {
-    "base": 32.26,
-    "tampa_N01": 12.92,
-    "tampa_N02": 12.92,
-    "teste_sensor": 8.22,
+    "base": 33.14,
+    "tampa_N01": 12.82,
+    "tampa_N02": 12.82,
+    "teste_sensor": 8.37,
     "teste_usb": 4.05,
-    "teste_inserto": 5.67
+    "teste_inserto": 6.49
   },
-  "volume_base_cm3": 32.26,
-  "volume_tampa_cm3": 12.92,
+  "volume_base_cm3": 33.14,
+  "volume_tampa_cm3": 12.82,
   "colisoes": {
     "placa_perfurada": {
       "na_base_mm3": 0.0,

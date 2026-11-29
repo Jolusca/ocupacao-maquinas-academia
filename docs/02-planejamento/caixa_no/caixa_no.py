@@ -79,8 +79,14 @@ SIDE_CLEAR = 1.5        # folga na lateral oposta ao USB
 # --- suportes, parafusos e abertura do USB
 SENSOR_POST = 3.5       # lado do pilar sob cada canto do sensor
 BOARD_POST = 4.5
-SCREW_POST_D, INSERT_D, INSERT_DEPTH = 9.0, 4.2, 7.0   # inserto de rosca a quente M3; pilar de 9 mm deixa 2,4 mm de parede ao redor do furo (>= parede de 2 mm da caixa)
-SCREW_HOLE_D, SCREW_CBORE_D, SCREW_CBORE_DEPTH = 3.4, 6.4, 1.2
+# Fixação (decidido em 29/11/2026): parafuso M4 x 8 mm com inserto de rosca a quente M4 (é o que o MoQa usa e há em estoque).
+# Valores TÍPICOS de M4 que o teste_inserto deve confirmar: furo do inserto 5,4 mm (teste de 5,0 a 5,8), passante 4,6 mm (o MoQa mede ~4,8),
+# rebaixo da cabeça 8,4 mm. A tampa tem 2 mm e o rebaixo 1,2 mm, então só 0,8 mm do parafuso fica na tampa: M4 x 8 engata 7,2 mm no inserto.
+# INSERT_DEPTH 9 mm cabe inserto de até ~8,1 mm (comprimento comum) e deixa a ponta do parafuso entrar sem bater no fundo.
+# Pilar de 10,5 mm deixa 2,55 mm de parede ao redor do furo (>= parede de 2 mm da caixa).
+SCREW_POST_D, INSERT_D, INSERT_DEPTH = 10.5, 5.4, 9.0
+SCREW_HOLE_D, SCREW_CBORE_D, SCREW_CBORE_DEPTH = 4.6, 8.4, 1.2
+INSERT_TEST_D0, INSERT_TEST_STEP = 5.0, 0.2   # teste_inserto: 5 furos de 5,0 a 5,8 mm (M4); para M3 use 4,0 e 0,1
 PRESS = 4.5             # lado dos pilares que prendem as placas por cima (pino fino quebra: Hubs recomenda >= 5 mm; 4,5 é o que cabe sem encostar em componente)
 PRESS_GAP = 1.0           # folga entre os pilares da tampa e as placas (absorve +-1 mm da régua; uma fita de espuma de 1 mm tira a folga)
 LIP_T, LIP_H, LIP_CLEAR = 1.2, 1.5, 0.3                # aba de encaixe da tampa
@@ -312,7 +318,7 @@ def build_base():
     for bx in (board_x0, board_x1 - BOARD_POST):
         for by in (board_y0, board_y1 - BOARD_POST):
             adds.append(box(bx, bx + BOARD_POST, by, by + BOARD_POST, Z_FLOOR, Z_BOARD))
-    # pilares dos parafusos da tampa (com furo para inserto M3)
+    # pilares dos parafusos da tampa (com furo para inserto M4)
     for (px, py) in screw_pts:
         adds.append(cyl(px, py, Z_FLOOR, Z_TOP_BASE, SCREW_POST_D / 2))
     # aba externa para o alívio de tração do cabo USB (apoiada na mesa na impressão, sem suporte)
@@ -432,11 +438,11 @@ def distancia_xy(a, b):
 
 
 def teste_inserto():
-    """Bloco com 5 furos cegos de 4,0 a 4,4 mm (passo 0,1, em ordem crescente da esquerda para a direita) para achar o diâmetro certo do
-    inserto M3 na sua impressora (a CNC Kitchen recomenda imprimir peças de teste: o furo impresso sai menor que o do CAD)."""
+    """Bloco com 5 furos cegos (diâmetros crescentes da esquerda para a direita, de INSERT_TEST_D0 em passos de INSERT_TEST_STEP) para achar o diâmetro certo do
+    inserto M4 na sua impressora (a CNC Kitchen recomenda imprimir peças de teste: o furo impresso sai menor que o do CAD)."""
     n, passo = 5, 11.0
     bloco = box(0, n * passo + 2, 0, 12, 0, INSERT_DEPTH + 2.0)
-    furos = [cyl(1 + passo / 2 + i * passo, 6.0, 2.0, INSERT_DEPTH + 3.0, (4.0 + 0.1 * i) / 2, 48) for i in range(n)]
+    furos = [cyl(1 + passo / 2 + i * passo, 6.0, 2.0, INSERT_DEPTH + 3.0, (INSERT_TEST_D0 + INSERT_TEST_STEP * i) / 2, 48) for i in range(n)]
     return D(bloco, *furos)
 
 

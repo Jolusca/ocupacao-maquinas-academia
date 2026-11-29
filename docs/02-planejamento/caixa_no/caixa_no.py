@@ -85,7 +85,12 @@ BOARD_POST = 4.5
 # INSERT_DEPTH 9 mm cabe inserto de até ~8,1 mm (comprimento comum) e deixa a ponta do parafuso entrar sem bater no fundo.
 # Pilar de 10,5 mm deixa 2,55 mm de parede ao redor do furo (>= parede de 2 mm da caixa).
 SCREW_POST_D, INSERT_D, INSERT_DEPTH = 10.5, 5.4, 9.0
-SCREW_HOLE_D, SCREW_CBORE_D, SCREW_CBORE_DEPTH = 4.6, 8.4, 1.2
+# Cabeça ABAULADA (confirmado em 29/11/2026): altura 3,1 mm em cruz (DIN 7985), 2,4 mm em fenda; diâmetro ~8 mm. A face da tampa vai contra a máquina
+# (ímãs e velcro), então a cabeça NÃO pode sair do plano: o rebaixo tem a altura da cabeça + 0,3 mm. Como a tampa só tem 2 mm, ela ganha um reforço por
+# dentro (SCREW_BOSS_H) e o pilar da base fica esse tanto mais baixo; SCREW_FLOOR é o material que sobra sob a cabeça (apoio do aperto).
+SCREW_HEAD_H = 3.1
+SCREW_HOLE_D, SCREW_CBORE_D, SCREW_CBORE_DEPTH = 4.6, 8.4, SCREW_HEAD_H + 0.3
+SCREW_FLOOR = 1.2
 INSERT_TEST_D0, INSERT_TEST_STEP = 5.0, 0.2   # teste_inserto: 5 furos de 5,0 a 5,8 mm (M4); para M3 use 4,0 e 0,1
 PRESS = 4.5             # lado dos pilares que prendem as placas por cima (pino fino quebra: Hubs recomenda >= 5 mm; 4,5 é o que cabe sem encostar em componente)
 PRESS_GAP = 1.0           # folga entre os pilares da tampa e as placas (absorve +-1 mm da régua; uma fita de espuma de 1 mm tira a folga)
@@ -154,6 +159,8 @@ Z_USBC_C = Z_ESP_PCB0 + ESP_PCB_T + USBC_H / 2    # centro do USB-C
 Z_C1_TOP = Z_BOARD + BOARD_H_TOTAL
 Z_SENSOR_FRONT = SENSOR_RECESS + S_TOTAL_T - S_PCB_T      # face da frente da placa do sensor (a ponta dos cilindros fica em z = SENSOR_RECESS)
 Z_SENSOR_BACK = Z_SENSOR_FRONT + S_PCB_T
+SCREW_BOSS_H = SCREW_CBORE_DEPTH + SCREW_FLOOR - LID_T          # quanto o reforço do parafuso desce abaixo da tampa (e o pilar da base fica mais baixo)
+SCREW_POST_TOP = Z_TOP_BASE - SCREW_BOSS_H                      # topo do pilar da base (onde começa o inserto)
 MAG_BOSS_H = Z_TOP_BASE - (H_EXT - MAG_SKIN - MAG_H - MAG_CLEAR_H)    # quanto o reforço do ímã desce abaixo da tampa
 
 
@@ -320,7 +327,7 @@ def build_base():
             adds.append(box(bx, bx + BOARD_POST, by, by + BOARD_POST, Z_FLOOR, Z_BOARD))
     # pilares dos parafusos da tampa (com furo para inserto M4)
     for (px, py) in screw_pts:
-        adds.append(cyl(px, py, Z_FLOOR, Z_TOP_BASE, SCREW_POST_D / 2))
+        adds.append(cyl(px, py, Z_FLOOR, SCREW_POST_TOP, SCREW_POST_D / 2))
     # aba externa para o alívio de tração do cabo USB (apoiada na mesa na impressão, sem suporte)
     adds.append(prisma(usb_x - TIE_TAB_HALF, usb_x + TIE_TAB_HALF, -TIE_TAB_LEN, 1.0, 0, TIE_TAB_H, 0.0, ch_z0=BASE_CHAMFER))
     body = U(shell, *adds)
@@ -329,7 +336,7 @@ def build_base():
         cuts.append(box(usb_x + sgn * TIE_SLOT_DX - TIE_SLOT_X / 2, usb_x + sgn * TIE_SLOT_DX + TIE_SLOT_X / 2,
                         -TIE_SLOT_AT - TIE_SLOT_Y / 2, -TIE_SLOT_AT + TIE_SLOT_Y / 2, -1, TIE_TAB_H + 1))
     for (px, py) in screw_pts:
-        cuts.append(cyl(px, py, Z_TOP_BASE - INSERT_DEPTH, Z_TOP_BASE + 1, INSERT_D / 2, 32))
+        cuts.append(cyl(px, py, SCREW_POST_TOP - INSERT_DEPTH, SCREW_POST_TOP + 1, INSERT_D / 2, 32))
     # furos do sensor (com chanfro por fora)
     for hx in hole_xs:
         cuts.append(box(hx - HOLE_SLOT / 2, hx + HOLE_SLOT / 2, sensor_cy - HOLE_D / 2, sensor_cy + HOLE_D / 2, -1, Z_FLOOR + 1))
@@ -391,10 +398,13 @@ def build_lid(label):
     # reforço por dentro, atrás de cada ímã
     for mx in mag_cx:
         adds.append(cyl(mx, mag_cy, Z_TOP_BASE - MAG_BOSS_H, Z_TOP_BASE + 0.5, MAG_BOSS_D / 2))
+    # reforço por dentro ao redor de cada parafuso: dá espessura para o rebaixo da cabeça (que fica rente à face de fora)
+    for (px, py) in screw_pts:
+        adds.append(cyl(px, py, SCREW_POST_TOP, Z_TOP_BASE + 0.5, SCREW_POST_D / 2))
     body = U(plate, *adds)
     cuts = []
     for (px, py) in screw_pts:
-        cuts.append(cyl(px, py, Z_TOP_BASE - 1, H_EXT + 1, SCREW_HOLE_D / 2, 32))
+        cuts.append(cyl(px, py, SCREW_POST_TOP - 1, H_EXT + 1, SCREW_HOLE_D / 2, 32))
         cuts.append(cyl(px, py, H_EXT - SCREW_CBORE_DEPTH, H_EXT + 1, SCREW_CBORE_D / 2, 32))
     # bolsos dos ímãs abertos para DENTRO da caixa, com uma pele de MAG_SKIN entre o ímã e a máquina. Na impressão (face de fora na mesa)
     # o bolso fica virado para cima, sem ponte; um bolso aberto para fora exigiria uma ponte de 10 mm na primeira camada (Hubs: < 5 mm).

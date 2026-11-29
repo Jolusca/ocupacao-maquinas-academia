@@ -88,6 +88,7 @@ static uint32_t s_last_echo_ms = 0;      /* millis() da última leitura com eco 
 static bool s_echo_seen = false;         /* já houve alguma leitura com eco? */
 static sensor_health_t s_sensor;         /* o sensor sobe o ECHO? (core/sensor_health) */
 static bool s_sensor_absent = false;     /* sensor sem pulso por mais de 30 s */
+static bool s_pulse_seen = true;         /* a última medida viu o ECHO subir? */
 
 /* Versão gravada: tools/build.sh passa -DFW_GIT_RAW=<commit>[-dirty] (sem aspas, para não
  * depender de como o arduino-cli trata aspas) e aqui vira texto. Sem ela (compilação à mão)
@@ -685,7 +686,8 @@ void loop()
         s_last_sample_ms = real;
 #if CFG_USE_SENSOR
         s_dist_cm = dist_hcsr04_read(now);
-        sensor_health_note(&s_sensor, real, hcsr04_pulse_seen());
+        s_pulse_seen = hcsr04_pulse_seen();
+        sensor_health_note(&s_sensor, real, s_pulse_seen);
 #else
         s_dist_cm = dist_fake_read(now);
         sensor_health_note(&s_sensor, real, true);
@@ -725,8 +727,9 @@ void loop()
     {
         s_last_log_ms = real;
         /* Cast: occ_state_t (0 ou 1) para o %d do log. */
-        log_line("up=%" PRIu32 " dist=%d filt=%d estado=%d", real / 1000u,
-                 s_dist_cm, s_filtered_cm, (int)occ_state(&s_occ));
+        log_line("up=%" PRIu32 " dist=%d filt=%d estado=%d pulso=%d", real / 1000u,
+                 s_dist_cm, s_filtered_cm, (int)occ_state(&s_occ),
+                 s_pulse_seen ? 1 : 0);
     }
     delay(1);
 }

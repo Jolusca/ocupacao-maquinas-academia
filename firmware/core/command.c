@@ -190,3 +190,36 @@ int cmd_parse(const char *line, cmd_t *out)
     *out = c;
     return CMD_OK;
 }
+
+void cmd_line_init(cmd_line_t *l)
+{
+    *l = (cmd_line_t){0};
+}
+
+cmd_line_status_t cmd_line_feed(cmd_line_t *l, char c)
+{
+    if (l->done) {
+        // A chamada anterior fechou uma linha: esta comeca outra
+        l->len = 0u;
+        l->overflow = false;
+        l->done = false;
+    }
+    if (c == '\r') {
+        return CMD_LINE_PENDING;
+    }
+    if (c == '\n') {
+        l->done = true;
+        if (l->overflow) {
+            return CMD_LINE_TOO_LONG;
+        }
+        l->buf[l->len] = '\0';
+        return CMD_LINE_READY;
+    }
+    if (l->len < (CMD_LINE_LEN - 1u)) {
+        l->buf[l->len] = c;
+        ++l->len;
+    } else {
+        l->overflow = true;
+    }
+    return CMD_LINE_PENDING;
+}

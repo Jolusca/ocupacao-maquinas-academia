@@ -1,5 +1,6 @@
 #include "../core/command.h"
 #include "minitest.h"
+#include <string.h>
 
 int main(void)
 {
@@ -96,6 +97,112 @@ int main(void)
     CHECK_INT(cmd_parse("id 0", &c), CMD_ERR_ARG);
     CHECK_INT(c.kind, CMD_INFO);
     CHECK_INT(c.id, 42);
+
+    TEST("montador de linha: devolve a linha quando chega o fim de linha");
+    {
+        cmd_line_t l;
+        const char *text = "id 3\n";
+        cmd_line_status_t st = CMD_LINE_PENDING;
+        size_t i;
+
+        cmd_line_init(&l);
+        for (i = 0; text[i] != '\0'; i++)
+        {
+            st = cmd_line_feed(&l, text[i]);
+            CHECK_INT(st, (text[i] == '\n') ? CMD_LINE_READY : CMD_LINE_PENDING);
+        }
+        CHECK(strcmp(l.buf, "id 3") == 0);
+    }
+
+    TEST("montador de linha: \r\n termina a linha e o \r nao entra no texto");
+    {
+        cmd_line_t l;
+        const char *text = "papel sensor\r\n";
+        cmd_line_status_t st = CMD_LINE_PENDING;
+        size_t i;
+
+        cmd_line_init(&l);
+        for (i = 0; text[i] != '\0'; i++)
+        {
+            st = cmd_line_feed(&l, text[i]);
+        }
+        CHECK_INT(st, CMD_LINE_READY);
+        CHECK(strcmp(l.buf, "papel sensor") == 0);
+    }
+
+    TEST("montador de linha: duas linhas seguidas sao independentes");
+    {
+        cmd_line_t l;
+
+        cmd_line_init(&l);
+        CHECK_INT(cmd_line_feed(&l, 'a'), CMD_LINE_PENDING);
+        CHECK_INT(cmd_line_feed(&l, '\n'), CMD_LINE_READY);
+        CHECK(strcmp(l.buf, "a") == 0);
+        CHECK_INT(cmd_line_feed(&l, 'b'), CMD_LINE_PENDING);
+        CHECK_INT(cmd_line_feed(&l, 'c'), CMD_LINE_PENDING);
+        CHECK_INT(cmd_line_feed(&l, '\n'), CMD_LINE_READY);
+        CHECK(strcmp(l.buf, "bc") == 0);
+    }
+
+    TEST("montador de linha: o maior tamanho que cabe (CMD_LINE_LEN - 1) ainda e aceito");
+    {
+        cmd_line_t l;
+        size_t i;
+
+        cmd_line_init(&l);
+        for (i = 0; i < (CMD_LINE_LEN - 1); i++)
+        {
+            CHECK_INT(cmd_line_feed(&l, 'x'), CMD_LINE_PENDING);
+        }
+        CHECK_INT(cmd_line_feed(&l, '\n'), CMD_LINE_READY);
+        CHECK_INT(strlen(l.buf), CMD_LINE_LEN - 1);
+    }
+
+    TEST("montador de linha: linha longa demais e descartada, nunca truncada e aceita");
+    {
+        cmd_line_t l;
+        const char *text = "id 5";
+        size_t i;
+
+        cmd_line_init(&l);
+        for (i = 0; text[i] != '\0'; i++)
+        {
+            (void)cmd_line_feed(&l, text[i]);
+        }
+        for (i = 0; i < CMD_LINE_LEN; i++)
+        {
+            CHECK_INT(cmd_line_feed(&l, ' '), CMD_LINE_PENDING);
+        }
+        CHECK_INT(cmd_line_feed(&l, 'x'), CMD_LINE_PENDING);
+        CHECK_INT(cmd_line_feed(&l, '\n'), CMD_LINE_TOO_LONG);
+        /* e a proxima linha nao herda nada do lixo */
+        (void)cmd_line_feed(&l, 'i');
+        (void)cmd_line_feed(&l, 'n');
+        CHECK_INT(cmd_line_feed(&l, '\n'), CMD_LINE_READY);
+        CHECK(strcmp(l.buf, "in") == 0);
+    }
+
+    TEST("montador de linha: um caractere a mais que o limite (CMD_LINE_LEN) ja descarta a linha");
+    {
+        cmd_line_t l;
+        size_t i;
+
+        cmd_line_init(&l);
+        for (i = 0; i < CMD_LINE_LEN; i++)
+        {
+            (void)cmd_line_feed(&l, 'x');
+        }
+        CHECK_INT(cmd_line_feed(&l, '\n'), CMD_LINE_TOO_LONG);
+    }
+
+    TEST("montador de linha: linha vazia vira linha pronta e vazia");
+    {
+        cmd_line_t l;
+
+        cmd_line_init(&l);
+        CHECK_INT(cmd_line_feed(&l, '\n'), CMD_LINE_READY);
+        CHECK(strcmp(l.buf, "") == 0);
+    }
 
     TEST_RESULT();
 }

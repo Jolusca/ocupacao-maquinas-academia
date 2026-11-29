@@ -8,11 +8,25 @@ void occ_init(occ_t *o, const occ_cfg_t *cfg)
 bool occ_update(occ_t *o, uint32_t now_ms, int16_t dist_cm)
 {
     if (dist_cm < 0) {
-        o->present = false;
+        if (!o->invalid_run) {
+            o->invalid_run = true;
+            o->invalid_since_ms = now_ms;
+        }
+        // Sem eco curto durante a contagem de presenca nao e saida: mantem a presenca e o cronometro.
+        // Subtracao sem sinal -> volta do relogio de 32 bits.
+        const bool tolerated = (o->state == OCC_FREE) && o->present && o->timing
+            && (uint32_t)(now_ms - o->invalid_since_ms) <= o->cfg.invalid_grace_ms;
+        if (!tolerated) {
+            o->present = false;
+        }
     } else if (dist_cm <= o->cfg.arrive_cm) {
+        o->invalid_run = false;
         o->present = true;
     } else if (dist_cm >= o->cfg.leave_cm) {
+        o->invalid_run = false;
         o->present = false;
+    } else {
+        o->invalid_run = false;  // zona morta: leitura valida, mantem a condicao anterior
     }
     // Na zona morta -> preservar a condicao anterior e seu cronometro
 

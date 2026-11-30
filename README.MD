@@ -7,7 +7,8 @@ Protótipo de baixo custo que mostra, em tempo quase real, quais máquinas de um
 ```
 HC-SR04 + ESP32-C6 (nó sensor) --ESP-NOW--> ESP32-C6 (gateway, USB) --serial--> ponte Python --> MongoDB Atlas
                                                                                       |
-                                                                                      +--> API de leitura (127.0.0.1:8000) --> página web
+                                                                                      +--> API de leitura local (127.0.0.1:8000, ensaio)
+MongoDB Atlas (somente leitura) --> Vercel Functions (/api/*) --> página web (celular)
 ```
 
 ## Estrutura
@@ -16,9 +17,8 @@ HC-SR04 + ESP32-C6 (nó sensor) --ESP-NOW--> ESP32-C6 (gateway, USB) --serial-->
 |---|---|
 | `firmware/` | Código dos nós (ESP32-C6, Arduino-ESP32): lógica em C puro testável no PC (`core/`), camada de hardware (`hal/`) e o programa (`app/`). Veja `firmware/README.md`. |
 | `server/` | Ponte serial → Mongo (`bridge.py`), API de leitura (`api.py`), rotinas e recomendação, simulador (`criaMaquinas.py`) e o analisador de log do teste prolongado (`analisa_log.py`). |
+| `web/` | Página para o aluno (estado das máquinas e próximo exercício), hospedada na Vercel: Vercel Functions só de leitura sobre o Atlas, testes e documentação (metodologia Onda: `web/CLAUDE.md` e `web/ROADMAP.md`). Veja `web/README.md`. |
 | `docs/` | Documentação do projeto (proposta, planejamento, decisões). |
-
-A página web é desenvolvida à parte e consome a API (ou o banco) segundo o contrato de dados.
 
 ## Preparar o servidor
 

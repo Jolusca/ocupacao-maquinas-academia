@@ -1,0 +1,60 @@
+# web: página da ocupação de máquinas (Vercel)
+
+Página para o aluno ver, no celular, quais máquinas estão **livres, ocupadas ou sem sinal** e qual exercício da ficha fazer a seguir.
+Estática (`public/`) mais quatro Vercel Functions (`api/`) que **só leem** o Atlas. Nenhuma credencial vai ao navegador.
+
+```
+ponte (notebook) → Atlas (gym_occupancy) ← Vercel Functions (/api/*) ← página (public/)
+```
+
+| Rota | O que devolve |
+|---|---|
+| `GET /api/health` | `{"ok": true, "mongo": {"ok": true}}` |
+| `GET /api/machines` | estado de cada máquina: `situacao` (`livre`, `ocupada`, `sem_sinal`), `ocupada_desde` |
+| `GET /api/routines` | fichas de treino (as do banco; senão a de exemplo, com `"exemplo": true`) |
+| `GET /api/recommendation?rotina=&treino=&feitos=1,2` | próximo exercício e máquina |
+
+Erros: 400 parâmetro inválido, 404, 405 (só GET), 503 banco fora. Sempre JSON, sem detalhe do banco.
+
+**Sem sinal** = `online` falso **ou** `last_seen` com mais de 60 s (tolera 30 s de diferença entre relógios).
+
+## Rodar e testar
+
+```
+cd web
+npm install
+npm test                 # 68 testes, sem rede
+node dev.js              # http://127.0.0.1:3000 com dados de demonstração (2 máquinas simuladas)
+MONGODB_URI='...' node dev.js   # o mesmo, lendo o Atlas de verdade
+```
+
+A recomendação em JavaScript (`lib/recomendacao.js`) é conferida contra a do Python (`server/recomendacao.py`): `npm run vetores`
+regenera os cenários a partir do Python (`test/gera_vetores.py`) e `npm test` exige o mesmo resultado nos 11.200 cenários.
+
+## Publicar na Vercel
+
+Variáveis de ambiente do projeto (Production):
+
+| Variável | Valor |
+|---|---|
+| `MONGODB_URI` | URI de um usuário do Atlas com o papel **read** só em `gym_occupancy` (nunca o usuário da ponte) |
+| `MONGODB_DB` | `gym_occupancy` (padrão) |
+
+O Atlas precisa aceitar a Vercel: as funções saem por IPs variáveis, então a lista de IPs fica com `0.0.0.0/0` enquanto a página estiver no ar
+(o risco é limitado pelo usuário só de leitura; remover depois da entrega).
+
+```
+vercel deploy --prod
+curl https://<endereço>/api/health
+```
+
+## Organização
+
+| Pasta | Conteúdo |
+|---|---|
+| `CLAUDE.md`, `ROADMAP.md` | especificação viva e blueprint (metodologia Onda) |
+| `design/DESIGN.md`, `public/tokens.css` | direção visual (provisória) e tokens |
+| `lib/` | regras puras: recomendação, rotinas, estado, rotas, acesso ao Mongo |
+| `api/` | adaptadores finos das Vercel Functions |
+| `public/` | página (HTML, CSS, JS sem build; CSP estrita) |
+| `test/` | testes (`node --test`), vetores gerados pelo Python |

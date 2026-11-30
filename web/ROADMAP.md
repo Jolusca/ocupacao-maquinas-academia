@@ -61,7 +61,7 @@ Histórias: H3.1, H4.2. Teste: rotas com fonte falsa (200, 400, 404, 405, 503), 
 Histórias: H1.1 a H1.4, H2.1 a H2.3, H3.1 a H3.3. Teste: funções de apresentação (`public/logica.js`) sem navegador; conferência visual no navegador.
 
 ### M6 · Deploy na Vercel e homologação — Pequeno
-**Status:** ⬜ Pendente
+**Status:** 🔄 Em andamento (30/11/2026): no ar em https://ocupacao-maquinas-academia.vercel.app (time onda), sem credencial do banco: /api/health responde `mongo.ok=false`, machines 503, POST 405, CSP e cabeçalhos conferidos, página em estado de erro. Falta o usuário `read` do Atlas em `MONGODB_URI` e conferir os dados reais
 Histórias: H4.1, H4.2. Teste: `/api/health` e fumaça das rotas em produção; auditoria de segredos no repositório.
 
 ## Rastreabilidade (história → módulo)

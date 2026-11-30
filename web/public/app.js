@@ -3,6 +3,7 @@
 
 import {
   rotulo, ocupadaHa, atualizadoHa, estadoDaTela, textoRecomendacao, alternarFeito, nomeMaquina, chaveTreino, mudancas,
+  resumo, progresso, podeMarcarFeito,
 } from "./logica.js";
 
 const INTERVALO_MS = 5000;
@@ -17,6 +18,7 @@ const estado = {
   recomendacao: null, erroRecomendacao: false,
 };
 let temporizador = null;
+let situacaoAnterior = null; // situação de cada máquina na última desenhada, para destacar a que mudou
 let emAndamento = false;
 
 // ---------- armazenamento local (só conveniência; a página funciona sem ele) ----------
@@ -79,6 +81,8 @@ function desenharMaquinas() {
   const lista = $("lista-maquinas");
   const vazio = $("estado-vazio");
   const aviso = $("aviso");
+  $("resumo").textContent = tela === "ok" || tela === "antigo" ? resumo(estado.maquinas) : "";
+  document.body.classList.toggle("antigo", tela === "antigo" || tela === "erro");
   lista.setAttribute("aria-busy", tela === "carregando" ? "true" : "false");
   lista.classList.toggle("antiga", tela === "antigo");
   lista.replaceChildren();
@@ -110,15 +114,20 @@ function desenharMaquinas() {
   for (const m of estado.maquinas) {
     const r = rotulo(m.situacao);
     const tempo = m.situacao === "ocupada" ? ocupadaHa(m.ocupada_desde, agora) : null;
+    const mudou = situacaoAnterior !== null && situacaoAnterior.get(m.node) !== undefined && situacaoAnterior.get(m.node) !== m.situacao;
     lista.append(
-      el("li", { classe: `maquina ${m.situacao}` },
-        icone(r.icone),
-        el("span", { classe: "nome", texto: nomeMaquina(m) }),
-        el("span", { classe: "situacao", texto: r.texto }),
-        el("span", { classe: "tempo", texto: tempo ?? "" }),
+      el("li", { classe: `maquina ${m.situacao}${mudou ? " mudou" : ""}` },
+        el("span", { classe: "numero", texto: String(m.node).padStart(2, "0"), atributos: { "aria-hidden": "true" } }),
+        el("div", { classe: "corpo" },
+          el("span", { classe: "situacao", texto: r.texto }),
+          el("span", { classe: "nome", texto: nomeMaquina(m) }),
+          el("span", { classe: "tempo", texto: tempo ?? "" }),
+          icone(r.icone),
+        ),
       ),
     );
   }
+  situacaoAnterior = new Map(estado.maquinas.map((m) => [m.node, m.situacao]));
 }
 
 function treinoAtual() {
@@ -141,11 +150,23 @@ function desenharFichas() {
   }));
 }
 
+function desenharProgresso() {
+  const { treino } = treinoAtual();
+  const p = progresso(treino, estado.feitos);
+  $("progresso").textContent = p.texto;
+  const barra = $("barra");
+  barra.setAttribute("aria-valuenow", String(p.feitos));
+  barra.setAttribute("aria-valuemax", String(p.total));
+  $("barra-cheia").style.width = p.total ? `${Math.round((p.feitos / p.total) * 100)}%` : "0%";
+  $("progresso").closest(".progresso-bloco").hidden = !treino;
+}
+
 function desenharExercicios() {
   const { treino } = treinoAtual();
   const ol = $("exercicios");
   ol.replaceChildren();
   $("recomecar").hidden = !treino || estado.feitos.length === 0;
+  desenharProgresso();
   if (!treino) return;
   for (const e of treino.exercicios) {
     const marca = el("input", { atributos: { type: "checkbox", "data-ordem": String(e.ordem) } });
@@ -186,12 +207,15 @@ function desenharRecomendacao() {
   for (const li of document.querySelectorAll(".exercicios li")) li.classList.remove("proximo");
   if (!treino) {
     caixa.hidden = true;
+    $("fiz-feito").hidden = true;
     return;
   }
   caixa.hidden = false;
   caixa.className = "recomendacao";
   if (estado.erroRecomendacao || !estado.recomendacao) {
     caixa.classList.add("aviso");
+    $("rec-selo").textContent = estado.erroRecomendacao ? "Atenção" : "Aguarde";
+    $("fiz-feito").hidden = true;
     $("rec-titulo").textContent = estado.erroRecomendacao ? "Recomendação indisponível agora" : "Calculando a recomendação…";
     $("rec-detalhe").textContent = estado.erroRecomendacao ? "Siga a ordem da sua ficha e olhe o estado das máquinas acima." : "";
     return;
@@ -201,8 +225,10 @@ function desenharRecomendacao() {
   const original = rec ? treino.exercicios.find((e) => e.ordem === rec.ordem) : null;
   const t = textoRecomendacao(estado.recomendacao, nomes, { principal: original?.maquina ?? undefined });
   caixa.classList.add(t.tom);
+  $("rec-selo").textContent = t.selo;
   $("rec-titulo").textContent = t.titulo;
   $("rec-detalhe").textContent = t.detalhe;
+  $("fiz-feito").hidden = !podeMarcarFeito(estado.recomendacao);
   if (rec) document.querySelector(`.exercicios li[data-ordem="${rec.ordem}"]`)?.classList.add("proximo");
 }
 
@@ -317,6 +343,10 @@ document.addEventListener("visibilitychange", () => {
 });
 $("ficha").addEventListener("change", (e) => escolher(e.target.value, null));
 $("recomecar").addEventListener("click", recomecar);
+$("fiz-feito").addEventListener("click", () => {
+  const ordem = estado.recomendacao?.recomendacao?.ordem;
+  if (podeMarcarFeito(estado.recomendacao) && Number.isInteger(ordem)) marcar(ordem);
+});
 setInterval(desenharAtualizacao, 1000); // o "há N s" anda sozinho
 
 desenharMaquinas();

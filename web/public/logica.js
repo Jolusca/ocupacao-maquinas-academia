@@ -65,7 +65,14 @@ function estimativa(est) {
 
 // resposta: corpo de /api/recommendation. nomesPorOrdem: {ordem: nome do exercício}. extra.principal: nó principal
 // do exercício (para dizer que a máquina é uma substituta).
+const SELOS = { ok: "Agora", espera: "Aguarde", aviso: "Atenção", fim: "Concluído" };
+
 export function textoRecomendacao(resposta, nomesPorOrdem = {}, extra = {}) {
+  const t = textoBase(resposta, nomesPorOrdem, extra);
+  return { ...t, selo: SELOS[t.tom] };
+}
+
+function textoBase(resposta, nomesPorOrdem, extra) {
   const r = resposta?.recomendacao;
   const maq = r && r.maquina !== null && r.maquina !== undefined ? nomeDoNo(r.maquina) : null;
   switch (resposta?.motivo) {
@@ -109,4 +116,35 @@ export function mudancas(antes, depois) {
   return depois
     .filter((m) => anterior.get(m.node) !== m.situacao)
     .map((m) => `${nomeMaquina(m)}: ${rotulo(m.situacao).texto.toLowerCase()}`);
+}
+
+// "1 livre · 1 ocupada", "2 livres", "Nenhuma máquina com sinal" (vazio se não há máquinas)
+export function resumo(maquinas) {
+  if (!maquinas || maquinas.length === 0) return "";
+  const n = (sit) => maquinas.filter((m) => m.situacao === sit).length;
+  const livres = n("livre");
+  const ocupadas = n("ocupada");
+  const sem = maquinas.length - livres - ocupadas;
+  if (livres + ocupadas === 0) return "Nenhuma máquina com sinal";
+  const partes = [];
+  if (livres) partes.push(`${livres} ${livres === 1 ? "livre" : "livres"}`);
+  if (ocupadas) partes.push(`${ocupadas} ${ocupadas === 1 ? "ocupada" : "ocupadas"}`);
+  if (sem) partes.push(`${sem} sem sinal`);
+  return partes.join(" · ");
+}
+
+// Progresso do treino: só conta os feitos que existem no treino.
+export function progresso(treino, feitos) {
+  if (!treino) return { feitos: 0, total: 0, texto: "", completo: false };
+  const ordens = new Set(treino.exercicios.map((e) => e.ordem));
+  const feitosValidos = new Set(feitos.filter((o) => ordens.has(o))).size;
+  const total = ordens.size;
+  return { feitos: feitosValidos, total, texto: `${feitosValidos} de ${total} feitos`, completo: total > 0 && feitosValidos === total };
+}
+
+const MOTIVOS_FAZER_AGORA = new Set(["primeira_livre", "pular_e_voltar", "sem_aparelho_monitorado"]);
+
+// O botão "Fiz este exercício" só aparece quando o aluno pode fazê-lo agora.
+export function podeMarcarFeito(resposta) {
+  return Boolean(resposta && MOTIVOS_FAZER_AGORA.has(resposta.motivo) && resposta.recomendacao);
 }

@@ -1,33 +1,54 @@
-# Direção visual da página (Onda, Fase 2) — PROVISÓRIA
+# Direção visual: B · Quadra (Onda, Fase 2a)
 
-**Estado:** o projeto não tem identidade visual. A skill pede 3 style tiles e escolha humana; por causa do prazo (vídeo em 03/12)
-partimos de um starter neutro e acessível. **Aguarda aprovação do Marcos**; trocar é mudar só `public/tokens.css`.
+**Estado:** APROVADA pelo Marcos em 30/11/2026, entre três direções (A · Acolhe, B · Quadra, C · Maré; ver `style-tiles.png`).
+Fonte da verdade visual: este arquivo e `public/tokens.css`. Mudar a aparência é mudar só os tokens.
+
+## Briefing (resumo)
+- **Adjetivos:** acolhedor e amigável, enérgico e esportivo, direto e rápido.
+- **Público:** frequentadores de academia (universitária), no celular, em pé, entre as séries.
+- **Gosta:** apps de academia e treino. **Detesta:** academia agressiva (preto com neon), corporativo sem graça, colorido demais, poluído.
+- **Domínio:** academia e ensino superior (UFC).
 
 ## Conceito
-Informação de relance, no celular, em pé, entre séries. Sem marca, sem enfeite: estado grande, texto sempre junto da cor.
+Um **placar**. Cada máquina é uma linha com o número grande e o estado em bloco sólido; o aluno lê em 3 segundos. Esportivo sem agressividade:
+giz e tinta como base, cor só para o que importa (livre e ocupada). Acolhimento vem do texto claro, do botão único de ação e do tom das mensagens.
 
-## Paleta (tokens em `public/tokens.css`)
+## Paleta (tokens `--cor-*`)
 | Papel | Claro | Escuro | Uso |
 |---|---|---|---|
-| Fundo / superfície | #f4f6f9 / #fff | #0e1217 / #171d25 | página / cartões |
-| Texto / suave | #121820 / #465263 | #eef1f5 / #b0bac8 | |
-| Primária | #0a56a3 | #7ab8ff | botão do treino, foco |
-| Livre | #0a5427 sobre #e2f4e8 | #93e3ae sobre #113222 | máquina livre, recomendação "ok" |
-| Ocupada | #861a10 sobre #fce6e3 | #ffb8ac sobre #3d1914 | máquina ocupada, "aguarde" |
-| Sem sinal | #38424f sobre #e8ecf1 (borda tracejada) | #c6cfdb sobre #242c36 | nó fora do ar |
-| Aviso | #5c3d00 sobre #fff1cf | #ffd98a sobre #3a2c08 | erro e conexão |
+| Fundo (giz) | #f1f1ec | #0f1411 | página |
+| Superfície | #ffffff | #1a211c | cartões, listas |
+| Texto (tinta) | #0f1411 | #f1f1ec | texto, contornos fortes, número da máquina |
+| Texto suave | #48504a | #b4bcb5 | apoio |
+| Livre (forte) | #07703f, texto branco | #8fe0b0, texto tinta | bloco da máquina livre; selo "Agora" |
+| Ocupada (forte) | #b82a14, texto branco | #ffb4a6, texto tinta | bloco da máquina ocupada; selo "Aguarde" |
+| Sem sinal | #e2e4de, texto #444c46, borda tracejada | #262d28, texto #c3cbc4 | nó fora do ar |
+| Aviso | #fff1cf / #5c3d00 | #3a2c08 / #ffd98a | erro, conexão, dado antigo |
+| Foco | #1d4ed8 | #8ab4ff | anel de foco (3 px, afastado 3 px) |
 
-Todo par texto/fundo tem contraste de pelo menos 4,5:1; `test/contraste.test.js` reprova a mudança que quebrar isso.
+Sem neon, sem degradê. Todo par de texto e fundo tem contraste mínimo de 4,5:1 nos três temas (claro, escuro automático e escuro manual);
+`test/contraste.test.js` reprova a mudança que quebrar isso.
 
-## Tipografia
-Pilha do sistema (`system-ui`): sem fonte externa (a CSP só aceita a própria origem), carrega instantâneo. Situação da máquina em 1,6 rem, peso 800.
+## Tipografia (hospedada em `public/fonts/`, licença OFL; nada vem de CDN)
+- **Títulos, placar, botões e selos:** Barlow Condensed 800 e 700, em caixa alta, espaçamento de .02em.
+- **Texto:** Inter (variável), 16 px, entrelinha 1,5.
+- Escala: placar 36 px, título 32 px, subtítulo 24 px, texto 16 px, apoio 14 px.
 
-## Componentes
-- **Cartão de máquina:** ícone + nome + situação em texto + "ocupada há N min". Livre = borda cheia, ocupada = borda cheia, sem sinal = borda **tracejada**.
-  A situação nunca depende só da cor (daltonismo, sol na tela).
-- **Recomendação:** cartão com título grande ("Próximo: Supino") e uma linha de detalhe.
-- **Lista de exercícios:** alvo de toque de 48 px; o próximo exercício recomendado tem borda de 3 px.
+## Forma e ritmo
+Escala de 8 px (`--espaco-1` a `--espaco-4`). Raio de 6 px, contorno de 2 px em tinta, sombra dura de 4 px só no cartão de recomendação.
+Alvo de toque mínimo de 48 px; botão de ação de 56 px.
+
+## Componentes-chave
+- **Placar da máquina:** bloco escuro com o número (01, 02) e bloco de estado em cor sólida com o texto grande (LIVRE, OCUPADA), nome, "ocupada há N min" e ícone.
+  Sem sinal: contorno tracejado, fundo neutro e ícone de alerta (nunca verde, nunca "livre").
+- **Resumo do topo:** "1 livre · 1 ocupada · 1 sem sinal", para a decisão de relance.
+- **Cartão de recomendação:** selo curto (AGORA, AGUARDE, ATENÇÃO, CONCLUÍDO), título grande, uma linha de detalhe e, quando dá para fazer agora,
+  o botão **Fiz este exercício** (um toque marca e avança).
+- **Progresso:** "2 de 3 feitos" e barra (`role="progressbar"`).
+- **Lista de exercícios:** caixa de seleção de 28 px, situação da máquina de cada exercício em texto colorido; o recomendado tem contorno forte.
+- **Movimento:** quando uma máquina muda de situação, o cartão ganha um anel por 1,4 s; sem animação para quem pede menos movimento.
 
 ## Faça / Não faça
-- Faça: texto + ícone + cor juntos; estados de carregando, vazio, erro e dado antigo sempre visíveis.
-- Não faça: mostrar "Livre" quando não há sinal; esconder erro; usar só cor; carregar fonte ou script externo.
+- Faça: texto + ícone + cor juntos; mostrar carregando, vazio, erro e dado antigo; uma ação principal por tela; frases curtas, sem jargão.
+- Não faça: mostrar "Livre" sem sinal; usar só cor para o estado; preto com neon; mais de uma cor de destaque; carregar fonte ou script de terceiros;
+  esconder o erro.

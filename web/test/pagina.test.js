@@ -90,3 +90,42 @@ test("texto vindo do banco entra como texto, nunca como HTML", async () => {
   assert.equal(d.querySelectorAll("#lista-maquinas img").length, 0);
   assert.match(d.querySelector("#lista-maquinas .nome").textContent, /<img src=x/);
 });
+
+test("o topo resume as máquinas de relance", async () => {
+  const { d } = await abrirPagina({ nodes: () => [doc(1, 0), doc(2, 1)] });
+  assert.equal(d.getElementById("resumo").textContent, "1 livre · 1 ocupada");
+});
+
+test("'Fiz este exercício' marca o recomendado com um toque e mostra o progresso", async () => {
+  const { d, w } = await abrirPagina({ nodes: () => [doc(1, 0), doc(2, 1)] });
+  const botao = d.getElementById("fiz-feito");
+  assert.ok(!botao.hidden, "o Supino está livre: dá para fazer agora");
+  assert.equal(d.getElementById("progresso").textContent, "0 de 3 feitos");
+  botao.click();
+  await espera(80);
+  assert.equal(d.getElementById("rec-titulo").textContent, "Próximo: Rosca direta");
+  assert.equal(d.getElementById("progresso").textContent, "1 de 3 feitos");
+  const barra = d.getElementById("barra");
+  assert.deepEqual([barra.getAttribute("role"), barra.getAttribute("aria-valuenow"), barra.getAttribute("aria-valuemax")], ["progressbar", "1", "3"]);
+  assert.deepEqual(JSON.parse(w.localStorage.getItem("treino:ficha-iniciante:A")), [1]);
+});
+
+test("sem poder fazer agora (aguardar ou sem sinal) o botão some", async () => {
+  let { d } = await abrirPagina({ nodes: () => [doc(1, 1), doc(2, 1)] });
+  assert.equal(d.getElementById("rec-titulo").textContent, "Aguarde: Supino");
+  assert.ok(d.getElementById("fiz-feito").hidden);
+  ({ d } = await abrirPagina({ nodes: () => [doc(1, 0, { online: false }), doc(2, 0, { online: false })] }));
+  assert.ok(d.getElementById("fiz-feito").hidden);
+});
+
+test("treino completo: concluído, botão escondido e barra cheia", async () => {
+  const { d } = await abrirPagina({ nodes: () => [doc(1, 0), doc(2, 0)] });
+  for (const ordem of ["1", "2", "3"]) {
+    d.querySelector(`input[data-ordem="${ordem}"]`).click();
+    await espera(60);
+  }
+  assert.equal(d.getElementById("rec-titulo").textContent, "Treino concluído");
+  assert.ok(d.getElementById("fiz-feito").hidden);
+  assert.equal(d.getElementById("progresso").textContent, "3 de 3 feitos");
+  assert.equal(d.getElementById("barra").getAttribute("aria-valuenow"), "3");
+});

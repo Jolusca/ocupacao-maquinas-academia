@@ -91,6 +91,24 @@ Login, cadastro de ficha pela página, gráficos de uso, ranking, horários de p
 - Dado qualquer parâmetro de consulta fora do formato (inteiros ASCII, até 6 dígitos; `feitos` até 50 itens), então 400.
 - Dado o repositório público, então não há URI, senha nem `.env` versionados.
 
+### E5 Experiência de uso (acrescentado em 30/11/2026, com a direção visual B · Quadra)
+**H5.1** Como frequentador, quero um resumo no topo, para decidir sem ler os cartões.
+- Dado que há máquinas, então vejo "1 livre · 1 ocupada" (com "sem sinal" quando houver), e "Nenhuma máquina com sinal" se todas estiverem fora do ar.
+
+**H5.2** Como frequentador, quero marcar o exercício que acabei de fazer com um toque, para não rolar a lista com a mão suada.
+- Dado que a recomendação é fazer agora (`primeira_livre`, `pular_e_voltar` ou `sem_aparelho_monitorado`), então vejo o botão "Fiz este exercício" no próprio cartão.
+- Dado que o motivo é `aguardar`, `sem_sinal` ou `treino_concluido`, então o botão não aparece.
+- Quando toco, o exercício fica feito e a recomendação avança.
+
+**H5.3** Como frequentador, quero ver o progresso do treino, para saber quanto falta.
+- Dado que marquei 2 de 3 exercícios, então vejo "2 de 3 feitos" e uma barra com `role="progressbar"`.
+
+**H5.4** Como frequentador, quero notar qual máquina mudou de estado, sem depender de ler tudo de novo.
+- Quando uma máquina muda de situação, então o cartão dela é destacado por cerca de 1,4 s (sem animação para quem prefere menos movimento) e o leitor de tela anuncia a mudança.
+
+**H5.5** Como frequentador, quero a página legível no escuro e no claro, seguindo o aparelho.
+- Dado `prefers-color-scheme: dark`, então os blocos de livre e ocupada usam tons claros sobre fundo escuro, com contraste mínimo de 4,5:1.
+
 ## Regras de domínio (iguais às do servidor Python)
 Ver `server/recomendacao.py` no mesmo repositório: ordem da ficha, `ordem_fixa`, substitutas, peso livre sempre disponível,
 estimativa de liberação (média dos usos menos o tempo decorrido; senão a mais antiga; senão sem dados).

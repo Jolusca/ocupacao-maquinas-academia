@@ -34,7 +34,9 @@ const PARES = [
   ["cor-primaria-texto", "cor-primaria"], ["cor-primaria", "cor-superficie"],
   ["cor-livre-texto", "cor-livre-fundo"], ["cor-ocupada-texto", "cor-ocupada-fundo"],
   ["cor-semsinal-texto", "cor-semsinal-fundo"],
-  ["cor-livre-texto", "cor-superficie"], ["cor-ocupada-texto", "cor-superficie"], ["cor-aviso-texto", "cor-aviso-fundo"],
+  ["cor-livre-texto", "cor-superficie"], ["cor-ocupada-texto", "cor-superficie"],
+  ["cor-sobre-forte", "cor-livre-forte"], ["cor-sobre-forte", "cor-ocupada-forte"],
+  ["cor-texto", "cor-semsinal-fundo"], ["cor-tinta", "cor-superficie"], ["cor-tinta", "cor-fundo"], ["cor-aviso-texto", "cor-aviso-fundo"],
 ];
 
 const temas = {

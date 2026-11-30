@@ -1,6 +1,7 @@
 // Servidor local para ver a página sem a Vercel e sem o Atlas:  node dev.js [porta]
 //   - sem MONGODB_URI: dados de DEMONSTRAÇÃO (2 máquinas que mudam de estado sozinhas; "?" no log)
 //   - com MONGODB_URI: lê o Atlas de verdade (a mesma fonte das funções da Vercel)
+//   - SEM_SINAL=1: acrescenta uma terceira máquina sem sinal (para ver esse estado)
 // Não é usado na Vercel.
 
 import http from "node:http";
@@ -22,6 +23,8 @@ function fonteDemo() {
     nodes: async () => [
       { node: 1, name: "maquina_1", state: fase() % 2, seq: fase(), last_seen: new Date(), online: true },
       { node: 2, name: "maquina_2", state: 1, seq: 3, last_seen: new Date(), online: true },
+      // SEM_SINAL=1 node dev.js: mostra também uma máquina que parou de enviar (última notícia há 5 min)
+      ...(process.env.SEM_SINAL ? [{ node: 3, name: "maquina_3", state: 0, seq: 9, last_seen: new Date(Date.now() - 300000), online: true }] : []),
     ],
     historico: async (no) => (no === 2 ? [{ state: 1, ts: new Date(Date.now() - 7 * 60000) }] : [{ state: 1, ts: new Date(t0 + fase() * 12000) }]),
     rotinas: async () => ROTINAS_EXEMPLO,

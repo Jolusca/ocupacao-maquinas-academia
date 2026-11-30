@@ -7,15 +7,18 @@
   <meta name="description" content="Veja quais máquinas da academia estão livres agora e qual exercício fazer em seguida.">
   <title>Máquinas da academia</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/barlow-condensed-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/tokens.css">
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
   <a class="pular" href="#treino">Ir para o meu treino</a>
+
   <header class="topo">
     <h1>Máquinas agora</h1>
-    <p id="atualizacao" class="suave">Carregando…</p>
+    <p id="resumo" class="resumo" aria-live="off"></p>
+    <p class="atualizacao"><span class="ponto" aria-hidden="true"></span><span id="atualizacao">Carregando…</span></p>
   </header>
 
   <div id="aviso" class="aviso" role="status" hidden></div>
@@ -27,22 +30,34 @@
       <ul id="lista-maquinas" class="maquinas" aria-busy="true"></ul>
     </section>
 
-    <section aria-labelledby="titulo-treino" id="treino" class="cartao">
+    <section aria-labelledby="titulo-treino" id="treino" class="treino">
       <h2 id="titulo-treino">Meu treino</h2>
-      <p id="nota-exemplo" class="suave" hidden>Fichas de exemplo: o professor ainda não cadastrou as fichas.</p>
+      <p id="nota-exemplo" class="suave nota" hidden>Fichas de exemplo: o professor ainda não cadastrou as fichas.</p>
 
-      <div class="campo">
-        <label for="ficha">Ficha</label>
-        <select id="ficha" disabled><option>Carregando fichas…</option></select>
-      </div>
-      <div class="campo">
-        <span id="rotulo-treino">Treino de hoje</span>
-        <div id="treinos" class="segmentado" role="group" aria-labelledby="rotulo-treino"></div>
+      <div class="campos">
+        <div class="campo">
+          <label for="ficha">Ficha</label>
+          <select id="ficha" disabled><option>Carregando fichas…</option></select>
+        </div>
+        <div class="campo">
+          <span id="rotulo-treino">Treino de hoje</span>
+          <div id="treinos" class="segmentado" role="group" aria-labelledby="rotulo-treino"></div>
+        </div>
       </div>
 
       <div id="recomendacao" class="recomendacao" hidden aria-live="polite">
+        <span id="rec-selo" class="selo"></span>
         <p id="rec-titulo" class="rec-titulo"></p>
         <p id="rec-detalhe" class="rec-detalhe"></p>
+        <button id="fiz-feito" type="button" class="primario" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>
+          Fiz este exercício
+        </button>
+      </div>
+
+      <div class="progresso-bloco">
+        <p id="progresso" class="progresso-texto"></p>
+        <div id="barra" class="barra" role="progressbar" aria-label="Progresso do treino" aria-valuemin="0" aria-valuenow="0" aria-valuemax="0"><span id="barra-cheia"></span></div>
       </div>
 
       <ol id="exercicios" class="exercicios"></ol>

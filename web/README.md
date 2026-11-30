@@ -23,8 +23,9 @@ Erros: 400 parâmetro inválido, 404, 405 (só GET), 503 banco fora. Sempre JSON
 ```
 cd web
 npm install
-npm test                 # 68 testes, sem rede
+npm test                 # testes, sem rede
 node dev.js              # http://127.0.0.1:3000 com dados de demonstração (2 máquinas simuladas)
+SEM_SINAL=1 node dev.js  # acrescenta uma 3ª máquina sem sinal
 MONGODB_URI='...' node dev.js   # o mesmo, lendo o Atlas de verdade
 ```
 
@@ -53,7 +54,7 @@ curl https://<endereço>/api/health
 | Pasta | Conteúdo |
 |---|---|
 | `CLAUDE.md`, `ROADMAP.md` | especificação viva e blueprint (metodologia Onda) |
-| `design/DESIGN.md`, `public/tokens.css` | direção visual (provisória) e tokens |
+| `design/DESIGN.md`, `design/style-tiles.png`, `public/tokens.css` | direção visual B · Quadra (aprovada), as 3 opções comparadas e os tokens |
 | `lib/` | regras puras: recomendação, rotinas, estado, rotas, acesso ao Mongo |
 | `api/` | adaptadores finos das Vercel Functions |
 | `public/` | página (HTML, CSS, JS sem build; CSP estrita) |

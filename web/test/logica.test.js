@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   rotulo, duracao, ocupadaHa, atualizadoHa, estadoDaTela, textoRecomendacao, alternarFeito, nomeMaquina,
-  chaveTreino, mudancas, LIMITE_ANTIGO_S,
+  chaveTreino, mudancas, LIMITE_ANTIGO_S, resumo, progresso, podeMarcarFeito,
 } from "../public/logica.js";
 
 test("rótulo da situação: texto e ícone (nunca só cor); desconhecido vira sem sinal", () => {
@@ -119,4 +119,45 @@ test("mudancas: anuncia só o que mudou de situação", () => {
   assert.deepEqual(mudancas(antes, depois), ["Máquina 1: ocupada", "Máquina 3: livre"]);
   assert.deepEqual(mudancas(null, depois), [], "a primeira carga não anuncia nada");
   assert.deepEqual(mudancas(antes, antes), []);
+});
+
+test("resumo: contagem por situação, no singular e no plural, só do que existe", () => {
+  const m = (...sits) => sits.map((situacao, i) => ({ node: i + 1, situacao }));
+  assert.equal(resumo(m("livre", "ocupada")), "1 livre · 1 ocupada");
+  assert.equal(resumo(m("livre", "livre")), "2 livres");
+  assert.equal(resumo(m("ocupada", "ocupada", "livre")), "1 livre · 2 ocupadas");
+  assert.equal(resumo(m("livre", "sem_sinal")), "1 livre · 1 sem sinal");
+  assert.equal(resumo(m("sem_sinal", "sem_sinal")), "Nenhuma máquina com sinal");
+  assert.equal(resumo([]), "");
+  assert.equal(resumo(null), "");
+});
+
+test("progresso: conta só feitos que existem no treino", () => {
+  const treino = { exercicios: [{ ordem: 1 }, { ordem: 2 }, { ordem: 3 }] };
+  assert.deepEqual(progresso(treino, []), { feitos: 0, total: 3, texto: "0 de 3 feitos", completo: false });
+  assert.deepEqual(progresso(treino, [1, 3]), { feitos: 2, total: 3, texto: "2 de 3 feitos", completo: false });
+  assert.deepEqual(progresso(treino, [1, 2, 3, 9]), { feitos: 3, total: 3, texto: "3 de 3 feitos", completo: true }, "ordem 9 não existe");
+  assert.equal(progresso(treino, [1]).texto, "1 de 3 feitos");
+  assert.deepEqual(progresso(null, [1]), { feitos: 0, total: 0, texto: "", completo: false });
+});
+
+test("podeMarcarFeito: só quando o aluno pode fazer o exercício agora", () => {
+  const com = (motivo) => ({ motivo, recomendacao: { ordem: 2 } });
+  for (const motivo of ["primeira_livre", "pular_e_voltar", "sem_aparelho_monitorado"]) assert.equal(podeMarcarFeito(com(motivo)), true, motivo);
+  assert.equal(podeMarcarFeito(com("aguardar")), false, "aguardando: ainda não dá para fazer");
+  assert.equal(podeMarcarFeito({ motivo: "sem_sinal", recomendacao: null }), false);
+  assert.equal(podeMarcarFeito({ motivo: "treino_concluido", recomendacao: null }), false);
+  assert.equal(podeMarcarFeito({ motivo: "primeira_livre", recomendacao: null }), false);
+  assert.equal(podeMarcarFeito(null), false);
+});
+
+test("recomendação: cada tom tem um selo curto (a situação nunca depende só da cor)", () => {
+  const rec = (motivo, extra = {}) => ({ motivo, recomendacao: null, pulados: [], sem_sinal: [], ...extra });
+  const item = { ordem: 1, exercicio: "Supino", maquina: 1, nome_maquina: "maquina_1", aparelho_monitorado: true };
+  assert.equal(textoRecomendacao(rec("primeira_livre", { recomendacao: item }), {}).selo, "Agora");
+  assert.equal(textoRecomendacao(rec("pular_e_voltar", { recomendacao: item, pulados: [1] }), { 1: "Supino" }).selo, "Agora");
+  assert.equal(textoRecomendacao(rec("aguardar", { recomendacao: item, estimativa: { tipo: "sem_dados", segundos: null } }), {}).selo, "Aguarde");
+  assert.equal(textoRecomendacao(rec("sem_sinal", { sem_sinal: [1] }), {}).selo, "Atenção");
+  assert.equal(textoRecomendacao(rec("treino_concluido"), {}).selo, "Concluído");
+  assert.equal(textoRecomendacao(null, {}).selo, "Atenção");
 });

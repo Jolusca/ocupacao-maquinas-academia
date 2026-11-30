@@ -57,8 +57,12 @@ Histórias: H1.1, H1.2, H1.4. Teste: limites de 60 s, nó offline, estado invál
 Histórias: H3.1, H4.2. Teste: rotas com fonte falsa (200, 400, 404, 405, 503), sem rede.
 
 ### M5 · Página (HTML, CSS, JS) com todos os estados — Médio
-**Status:** ✅ Concluído (30/11/2026): lógica, contraste AA (3 temas), página inteira em jsdom e conferência visual no Chrome (celular e desktop); direção visual PROVISÓRIA, falta a aprovação do Marcos
+**Status:** ✅ Concluído (30/11/2026): lógica, contraste AA (3 temas), página inteira em jsdom e conferência visual no Chrome (celular e desktop)
 Histórias: H1.1 a H1.4, H2.1 a H2.3, H3.1 a H3.3. Teste: funções de apresentação (`public/logica.js`) sem navegador; conferência visual no navegador.
+
+### M7 · Design B · Quadra e UX (resumo, "Fiz este exercício", progresso) — Médio
+**Status:** ✅ Concluído (30/11/2026): direção B aprovada entre 3 style tiles; fontes OFL hospedadas por nós; tokens claro e escuro com contraste AA testado; 76 testes no total
+Histórias: H5.1 a H5.5. Teste: lógica (`resumo`, `progresso`, `podeMarcarFeito`, selos), contraste dos blocos sólidos, página inteira em jsdom.
 
 ### M6 · Deploy na Vercel e homologação — Pequeno
 **Status:** 🔄 Em andamento (30/11/2026): no ar em https://ocupacao-maquinas-academia.vercel.app (time onda), sem credencial do banco: /api/health responde `mongo.ok=false`, machines 503, POST 405, CSP e cabeçalhos conferidos, página em estado de erro. Falta o usuário `read` do Atlas em `MONGODB_URI` e conferir os dados reais
@@ -75,6 +79,7 @@ Histórias: H4.1, H4.2. Teste: `/api/health` e fumaça das rotas em produção; 
 | H3.1 | M4, M5 |
 | H3.2, H3.3 | M2, M5 |
 | H4.1, H4.2 | M4, M6 |
+| H5.1 a H5.5 | M5, M7 |
 
 ## Riscos
 

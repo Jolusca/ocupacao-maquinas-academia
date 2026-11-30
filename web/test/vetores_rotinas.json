@@ -1,0 +1,1421 @@
+[
+ {
+  "doc": {
+   "id": "ficha-iniciante",
+   "nome": "Ficha iniciante (ABC), exemplo",
+   "treinos": [
+    {
+     "nome": "A",
+     "exercicios": [
+      {
+       "ordem": 1,
+       "nome": "Supino",
+       "maquina": 1,
+       "substitutas": [],
+       "ordem_fixa": true
+      },
+      {
+       "ordem": 2,
+       "nome": "Puxada",
+       "maquina": 2,
+       "substitutas": [],
+       "ordem_fixa": false
+      },
+      {
+       "ordem": 3,
+       "nome": "Rosca direta",
+       "maquina": null,
+       "substitutas": [],
+       "ordem_fixa": false
+      }
+     ]
+    },
+    {
+     "nome": "B",
+     "exercicios": [
+      {
+       "ordem": 1,
+       "nome": "Leg press",
+       "maquina": 2,
+       "substitutas": [
+        1
+       ],
+       "ordem_fixa": true
+      },
+      {
+       "ordem": 2,
+       "nome": "Extensora",
+       "maquina": 1,
+       "substitutas": [
+        2
+       ],
+       "ordem_fixa": false
+      }
+     ]
+    }
+   ]
+  },
+  "erros": [],
+  "normalizada": {
+   "id": "ficha-iniciante",
+   "nome": "Ficha iniciante (ABC), exemplo",
+   "treinos": [
+    {
+     "nome": "A",
+     "exercicios": [
+      {
+       "ordem": 1,
+       "nome": "Supino",
+       "maquina": 1,
+       "substitutas": [],
+       "ordem_fixa": true
+      },
+      {
+       "ordem": 2,
+       "nome": "Puxada",
+       "maquina": 2,
+       "substitutas": [],
+       "ordem_fixa": false
+      },
+      {
+       "ordem": 3,
+       "nome": "Rosca direta",
+       "maquina": null,
+       "substitutas": [],
+       "ordem_fixa": false
+      }
+     ]
+    },
+    {
+     "nome": "B",
+     "exercicios": [
+      {
+       "ordem": 1,
+       "nome": "Leg press",
+       "maquina": 2,
+       "substitutas": [
+        1
+       ],
+       "ordem_fixa": true
+      },
+      {
+       "ordem": 2,
+       "nome": "Extensora",
+       "maquina": 1,
+       "substitutas": [
+        2
+       ],
+       "ordem_fixa": false
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "doc": null,
+  "erros": [
+   "a rotina deve ser um objeto"
+  ],
+  "normalizada": null
+ },
+ {
+  "doc": 5,
+  "erros": [
+   "a rotina deve ser um objeto"
+  ],
+  "normalizada": null
+ },
+ {
+  "doc": "x",
+  "erros": [
+   "a rotina deve ser um objeto"
+  ],
+  "normalizada": null
+ },
+ {
+  "doc": [],
+  "erros": [
+   "a rotina deve ser um objeto"
+  ],
+  "normalizada": null
+ },
+ {
+  "doc": {},
+  "erros": [
+   "falta o id (texto)",
+   "falta o nome (texto)",
+   "treinos deve ser uma lista com pelo menos um treino"
+  ],
+  "normalizada": null
+ },
+ {
+  "doc": {
+   "id": " ",
+   "nome": "Ficha iniciante (ABC), exemplo",
+   "treinos": [
+    {
+     "nome": "A",
+     "exercicios": [
+      {
+       "ordem": 1,
+       "nome": "Supino",
+       "maquina": 1,
+       "substitutas": [],
+       "ordem_fixa": true
+      },
+      {
+       "ordem": 2,
+       "nome": "Puxada",
+       "maquina": 2,
+       "substitutas": [],
+       "ordem_fixa": false
+      },
+      {
+       "ordem": 3,
+       "nome": "Rosca direta",
+       "maquina": null,
+       "substitutas": [],
+       "ordem_fixa": false
+      }
+     ]
+    },
+    {
+     "nome": "B",
+     "exercicios": [
+      {
+       "ordem": 1,
+       "nome": "Leg press",
+       "maquina": 2,
+       "substitutas": [
+        1
+       ],
+       "ordem_fixa": true
+      },
+      {
+       "ordem": 2,
+       "nome": "Extensora",
+       "maquina": 1,
+       "substitutas": [
+        2
+       ],
+       "ordem_fixa": false
+      }
+     ]
+    }
+   ]
+  },
+  "erros": [
+   "falta o id (texto)"
+  ],
+  "normalizada": null
+ },
+ {
+  "doc": {
+   "id": "ficha-iniciante",
+   "nome": 3,
+   "treinos": [
+    {
+     "nome": "A",
+     "exercicios": [
+      {
+       "ordem": 1,
+       "nome": "Supino",
+       "maquina": 1,
+       "substitutas": [],
+       "ordem_fixa": true
+      },
+      {
+       "ordem": 2,
+       "nome": "Puxada",
+       "maquina": 2,
+       "substitutas": [],
+       "ordem_fixa": false
+      },
+      {
+       "ordem": 3,
+       "nome": "Rosca direta",
+       "maquina": null,
+       "substitutas": [],
+       "ordem_fixa": false
+      }
+     ]
+    },
+    {
+     "nome": "B",
+     "exercicios": [
+      {
+       "ordem": 1,
+       "nome": "Leg press",
+       "maquina": 2,
+       "substitutas": [
+        1
+       ],
+       "ordem_fixa": true
+      },
+      {
+       "ordem": 2,
+       "nome": "Extensora",
+       "maquina": 1,
+       "substitutas": [
+        2
+       ],
+       "ordem_fixa": false
+      }
+     ]
+    }
+   ]
+  },
+  "erros": [
+   "falta o nome (texto)"
+  ],
+  "normalizada": null
+ },
+ {
+  "doc": {
+   "id": "ficha-iniciante",
+   "nome": "Ficha iniciante (ABC), exemplo",
+   "treinos": []
+  },
+  "erros": [
+   "treinos deve ser uma lista com pelo menos um treino"
+  ],
+  "normalizada": null
+ },
+ {
+  "doc": {
+   "id": "ficha-iniciante",
+   "nome": "Ficha iniciante (ABC), exemplo",
+   "treinos": "a"
+  },
+  "erros": [
+   "treinos deve ser uma lista com pelo menos um treino"
+  ],
+  "normalizada": null
+ },
+ {
+  "doc": {
+   "id": "ficha-iniciante",
+   "nome": "Ficha iniciante (ABC), exemplo",
+   "treinos": [
+    {
+     "nome": "A",
+     "exercicios": [
+      {
+       "ordem": 1,
+       "nome": "Supino",
+       "maquina": 1,
+       "substitutas": [],
+       "ordem_fixa": true
+      },
+      {
+       "ordem": 2,
+       "nome": "Puxada",
+       "maquina": 2,
+       "substitutas": [],
+       "ordem_fixa": false
+      },
+      {
+       "ordem": 3,
+       "nome": "Rosca direta",
+       "maquina": null,
+       "substitutas": [],
+       "ordem_fixa": false
+      }
+     ]
+    },
+    {
+     "nome": "B",
+     "exercicios": [
+      {
+       "ordem": 1,
+       "nome": "Leg press",
+       "maquina": 2,
+       "substitutas": [
+        1
+       ],
+       "ordem_fixa": true
+      },
+      {
+       "ordem": 2,
+       "nome": "Extensora",
+       "maquina": 1,
+       "substitutas": [
+        2
+       ],
+       "ordem_fixa": false
+      }
+     ]
+    },
+    {
+     "nome": "A",
+     "exercicios": [
+      {
+       "ordem": 1,
+       "nome": "Supino",
+       "maquina": 1,
+       "substitutas": [],
+       "ordem_fixa": true
+      },
+      {
+       "ordem": 2,
+       "nome": "Puxada",
+       "maquina": 2,
+       "substitutas": [],
+       "ordem_fixa": false
+      },
+      {
+       "ordem": 3,
+       "nome": "Rosca direta",
+       "maquina": null,
+       "substitutas": [],
+       "ordem_fixa": false
+      }
+     ]
+    }
+   ]
+  },
+  "erros": [
+   "treino 'A' repetido"
+  ],
+  "normalizada": null
+ },
+ {
+  "doc": {
+   "id": "ficha-iniciante",
+   "nome": "Ficha iniciante (ABC), exemplo",
+   "treinos": [
+    {
+     "nome": "",
+     "exercicios": [
+      {
+       "ordem": 1,
+       "nome": "Supino",
+       "maquina": 1,
+       "substitutas": [],
+       "ordem_fixa": true
+      },
+      {
+       "ordem": 2,
+       "nome": "Puxada",
+       "maquina": 2,
+       "substitutas": [],
+       "ordem_fixa": false
+      },
+      {
+       "ordem": 3,
+       "nome": "Rosca direta",
+       "maquina": null,
+       "substitutas": [],
+       "ordem_fixa": false
+      }
+     ]
+    },
+    {
+     "nome": "B",
+     "exercicios": [
+      {
+       "ordem": 1,
+       "nome": "Leg press",
+       "maquina": 2,
+       "substitutas": [
+        1
+       ],
+       "ordem_fixa": true
+      },
+      {
+       "ordem": 2,
+       "nome": "Extensora",
+       "maquina": 1,
+       "substitutas": [
+        2
+       ],
+       "ordem_fixa": false
+      }
+     ]
+    }
+   ]
+  },
+  "erros": [
+   "todo treino precisa de um nome (texto)"
+  ],
+  "normalizada": null
+ },
+ {
+  "doc": {
+   "id": "ficha-iniciante",
+   "nome": "Ficha iniciante (ABC), exemplo",
+   "treinos": [
+    {
+     "nome": "A",
+     "exercicios": []
+    },
+    {
+     "nome": "B",
+     "exercicios": [
+      {
+       "ordem": 1,
+       "nome": "Leg press",
+       "maquina": 2,
+       "substitutas": [
+        1
+       ],
+       "ordem_fixa": true
+      },
+      {
+       "ordem": 2,
+       "nome": "Extensora",
+       "maquina": 1,
+       "substitutas": [
+        2
+       ],
+       "ordem_fixa": false
+      }
+     ]
+    }
+   ]
+  },
+  "erros": [
+   "treino 'A' precisa de exercícios"
+  ],
+  "normalizada": null
+ },
+ {
+  "doc": {
+   "id": "ficha-iniciante",
+   "nome": "Ficha iniciante (ABC), exemplo",
+   "treinos": [
+    {
+     "nome": "A",
+     "exercicios": [
+      {
+       "ordem": 0,
+       "nome": "Supino",
+       "maquina": 1,
+       "substitutas": [],
+       "ordem_fixa": true
+      },
+      {
+       "ordem": 2,
+       "nome": "Puxada",
+       "maquina": 2,
+       "substitutas": [],
+       "ordem_fixa": false
+      },
+      {
+       "ordem": 3,
+       "nome": "Rosca direta",
+       "maquina": null,
+       "substitutas": [],
+       "ordem_fixa": false
+      }
+     ]
+    },
+    {
+     "nome": "B",
+     "exercicios": [
+      {
+       "ordem": 1,
+       "nome": "Leg press",
+       "maquina": 2,
+       "substitutas": [
+        1
+       ],
+       "ordem_fixa": true
+      },
+      {
+       "ordem": 2,
+       "nome": "Extensora",
+       "maquina": 1,
+       "substitutas": [
+        2
+       ],
+       "ordem_fixa": false
+      }
+     ]
+    }
+   ]
+  },
+  "erros": [
+   "treino 'A', exercício 0: ordem deve ser um inteiro a partir de 1"
+  ],
+  "normalizada": null
+ },
+ {
+  "doc": {
+   "id": "ficha-iniciante",
+   "nome": "Ficha iniciante (ABC), exemplo",
+   "treinos": [
+    {
+     "nome": "A",
+     "exercicios": [
+      {
+       "ordem": true,
+       "nome": "Supino",
+       "maquina": 1,
+       "substitutas": [],
+       "ordem_fixa": true
+      },
+      {
+       "ordem": 2,
+       "nome": "Puxada",
+       "maquina": 2,
+       "substitutas": [],
+       "ordem_fixa": false
+      },
+      {
+       "ordem": 3,
+       "nome": "Rosca direta",
+       "maquina": null,
+       "substitutas": [],
+       "ordem_fixa": false
+      }
+     ]
+    },
+    {
+     "nome": "B",
+     "exercicios": [
+      {
+       "ordem": 1,
+       "nome": "Leg press",
+       "maquina": 2,
+       "substitutas": [
+        1
+       ],
+       "ordem_fixa": true
+      },
+      {
+       "ordem": 2,
+       "nome": "Extensora",
+       "maquina": 1,
+       "substitutas": [
+        2
+       ],
+       "ordem_fixa": false
+      }
+     ]
+    }
+   ]
+  },
+  "erros": [
+   "treino 'A', exercício True: ordem deve ser um inteiro a partir de 1"
+  ],
+  "normalizada": null
+ },
+ {
+  "doc": {
+   "id": "ficha-iniciante",
+   "nome": "Ficha iniciante (ABC), exemplo",
+   "treinos": [
+    {
+     "nome": "A",
+     "exercicios": [
+      {
+       "ordem": 1,
+       "nome": "Supino",
+       "maquina": 1,
+       "substitutas": [],
+       "ordem_fixa": true
+      },
+      {
+       "ordem": 1,
+       "nome": "Puxada",
+       "maquina": 2,
+       "substitutas": [],
+       "ordem_fixa": false
+      },
+      {
+       "ordem": 3,
+       "nome": "Rosca direta",
+       "maquina": null,
+       "substitutas": [],
+       "ordem_fixa": false
+      }
+     ]
+    },
+    {
+     "nome": "B",
+     "exercicios": [
+      {
+       "ordem": 1,
+       "nome": "Leg press",
+       "maquina": 2,
+       "substitutas": [
+        1
+       ],
+       "ordem_fixa": true
+      },
+      {
+       "ordem": 2,
+       "nome": "Extensora",
+       "maquina": 1,
+       "substitutas": [
+        2
+       ],
+       "ordem_fixa": false
+      }
+     ]
+    }
+   ]
+  },
+  "erros": [
+   "treino 'A', exercício 1: ordem repetida"
+  ],
+  "normalizada": null
+ },
+ {
+  "doc": {
+   "id": "ficha-iniciante",
+   "nome": "Ficha iniciante (ABC), exemplo",
+   "treinos": [
+    {
+     "nome": "A",
+     "exercicios": [
+      {
+       "ordem": 1,
+       "nome": "",
+       "maquina": 1,
+       "substitutas": [],
+       "ordem_fixa": true
+      },
+      {
+       "ordem": 2,
+       "nome": "Puxada",
+       "maquina": 2,
+       "substitutas": [],
+       "ordem_fixa": false
+      },
+      {
+       "ordem": 3,
+       "nome": "Rosca direta",
+       "maquina": null,
+       "substitutas": [],
+       "ordem_fixa": false
+      }
+     ]
+    },
+    {
+     "nome": "B",
+     "exercicios": [
+      {
+       "ordem": 1,
+       "nome": "Leg press",
+       "maquina": 2,
+       "substitutas": [
+        1
+       ],
+       "ordem_fixa": true
+      },
+      {
+       "ordem": 2,
+       "nome": "Extensora",
+       "maquina": 1,
+       "substitutas": [
+        2
+       ],
+       "ordem_fixa": false
+      }
+     ]
+    }
+   ]
+  },
+  "erros": [
+   "treino 'A', exercício 1: falta o nome"
+  ],
+  "normalizada": null
+ },
+ {
+  "doc": {
+   "id": "ficha-iniciante",
+   "nome": "Ficha iniciante (ABC), exemplo",
+   "treinos": [
+    {
+     "nome": "A",
+     "exercicios": [
+      {
+       "ordem": 1,
+       "nome": "Supino",
+       "maquina": 100,
+       "substitutas": [],
+       "ordem_fixa": true
+      },
+      {
+       "ordem": 2,
+       "nome": "Puxada",
+       "maquina": 2,
+       "substitutas": [],
+       "ordem_fixa": false
+      },
+      {
+       "ordem": 3,
+       "nome": "Rosca direta",
+       "maquina": null,
+       "substitutas": [],
+       "ordem_fixa": false
+      }
+     ]
+    },
+    {
+     "nome": "B",
+     "exercicios": [
+      {
+       "ordem": 1,
+       "nome": "Leg press",
+       "maquina": 2,
+       "substitutas": [
+        1
+       ],
+       "ordem_fixa": true
+      },
+      {
+       "ordem": 2,
+       "nome": "Extensora",
+       "maquina": 1,
+       "substitutas": [
+        2
+       ],
+       "ordem_fixa": false
+      }
+     ]
+    }
+   ]
+  },
+  "erros": [
+   "treino 'A', exercício 1: maquina deve ser um nó de 1 a 99 ou null"
+  ],
+  "normalizada": null
+ },
+ {
+  "doc": {
+   "id": "ficha-iniciante",
+   "nome": "Ficha iniciante (ABC), exemplo",
+   "treinos": [
+    {
+     "nome": "A",
+     "exercicios": [
+      {
+       "ordem": 1,
+       "nome": "Supino",
+       "maquina": "1",
+       "substitutas": [],
+       "ordem_fixa": true
+      },
+      {
+       "ordem": 2,
+       "nome": "Puxada",
+       "maquina": 2,
+       "substitutas": [],
+       "ordem_fixa": false
+      },
+      {
+       "ordem": 3,
+       "nome": "Rosca direta",
+       "maquina": null,
+       "substitutas": [],
+       "ordem_fixa": false
+      }
+     ]
+    },
+    {
+     "nome": "B",
+     "exercicios": [
+      {
+       "ordem": 1,
+       "nome": "Leg press",
+       "maquina": 2,
+       "substitutas": [
+        1
+       ],
+       "ordem_fixa": true
+      },
+      {
+       "ordem": 2,
+       "nome": "Extensora",
+       "maquina": 1,
+       "substitutas": [
+        2
+       ],
+       "ordem_fixa": false
+      }
+     ]
+    }
+   ]
+  },
+  "erros": [
+   "treino 'A', exercício 1: maquina deve ser um nó de 1 a 99 ou null"
+  ],
+  "normalizada": null
+ },
+ {
+  "doc": {
+   "id": "ficha-iniciante",
+   "nome": "Ficha iniciante (ABC), exemplo",
+   "treinos": [
+    {
+     "nome": "A",
+     "exercicios": [
+      {
+       "ordem": 1,
+       "nome": "Supino",
+       "maquina": 1,
+       "substitutas": [
+        1
+       ],
+       "ordem_fixa": true
+      },
+      {
+       "ordem": 2,
+       "nome": "Puxada",
+       "maquina": 2,
+       "substitutas": [],
+       "ordem_fixa": false
+      },
+      {
+       "ordem": 3,
+       "nome": "Rosca direta",
+       "maquina": null,
+       "substitutas": [],
+       "ordem_fixa": false
+      }
+     ]
+    },
+    {
+     "nome": "B",
+     "exercicios": [
+      {
+       "ordem": 1,
+       "nome": "Leg press",
+       "maquina": 2,
+       "substitutas": [
+        1
+       ],
+       "ordem_fixa": true
+      },
+      {
+       "ordem": 2,
+       "nome": "Extensora",
+       "maquina": 1,
+       "substitutas": [
+        2
+       ],
+       "ordem_fixa": false
+      }
+     ]
+    }
+   ]
+  },
+  "erros": [
+   "treino 'A', exercício 1: a máquina principal não pode estar nas substitutas"
+  ],
+  "normalizada": null
+ },
+ {
+  "doc": {
+   "id": "ficha-iniciante",
+   "nome": "Ficha iniciante (ABC), exemplo",
+   "treinos": [
+    {
+     "nome": "A",
+     "exercicios": [
+      {
+       "ordem": 1,
+       "nome": "Supino",
+       "maquina": 1,
+       "substitutas": "2",
+       "ordem_fixa": true
+      },
+      {
+       "ordem": 2,
+       "nome": "Puxada",
+       "maquina": 2,
+       "substitutas": [],
+       "ordem_fixa": false
+      },
+      {
+       "ordem": 3,
+       "nome": "Rosca direta",
+       "maquina": null,
+       "substitutas": [],
+       "ordem_fixa": false
+      }
+     ]
+    },
+    {
+     "nome": "B",
+     "exercicios": [
+      {
+       "ordem": 1,
+       "nome": "Leg press",
+       "maquina": 2,
+       "substitutas": [
+        1
+       ],
+       "ordem_fixa": true
+      },
+      {
+       "ordem": 2,
+       "nome": "Extensora",
+       "maquina": 1,
+       "substitutas": [
+        2
+       ],
+       "ordem_fixa": false
+      }
+     ]
+    }
+   ]
+  },
+  "erros": [
+   "treino 'A', exercício 1: substitutas deve ser uma lista de nós de 1 a 99"
+  ],
+  "normalizada": null
+ },
+ {
+  "doc": {
+   "id": "ficha-iniciante",
+   "nome": "Ficha iniciante (ABC), exemplo",
+   "treinos": [
+    {
+     "nome": "A",
+     "exercicios": [
+      {
+       "ordem": 1,
+       "nome": "Supino",
+       "maquina": 1,
+       "substitutas": [
+        0
+       ],
+       "ordem_fixa": true
+      },
+      {
+       "ordem": 2,
+       "nome": "Puxada",
+       "maquina": 2,
+       "substitutas": [],
+       "ordem_fixa": false
+      },
+      {
+       "ordem": 3,
+       "nome": "Rosca direta",
+       "maquina": null,
+       "substitutas": [],
+       "ordem_fixa": false
+      }
+     ]
+    },
+    {
+     "nome": "B",
+     "exercicios": [
+      {
+       "ordem": 1,
+       "nome": "Leg press",
+       "maquina": 2,
+       "substitutas": [
+        1
+       ],
+       "ordem_fixa": true
+      },
+      {
+       "ordem": 2,
+       "nome": "Extensora",
+       "maquina": 1,
+       "substitutas": [
+        2
+       ],
+       "ordem_fixa": false
+      }
+     ]
+    }
+   ]
+  },
+  "erros": [
+   "treino 'A', exercício 1: substitutas deve ser uma lista de nós de 1 a 99"
+  ],
+  "normalizada": null
+ },
+ {
+  "doc": {
+   "id": "ficha-iniciante",
+   "nome": "Ficha iniciante (ABC), exemplo",
+   "treinos": [
+    {
+     "nome": "A",
+     "exercicios": [
+      {
+       "ordem": 1,
+       "nome": "Supino",
+       "maquina": 1,
+       "substitutas": [],
+       "ordem_fixa": true
+      },
+      {
+       "ordem": 2,
+       "nome": "Puxada",
+       "maquina": 2,
+       "substitutas": [],
+       "ordem_fixa": false
+      },
+      {
+       "ordem": 3,
+       "nome": "Rosca direta",
+       "maquina": null,
+       "substitutas": [
+        1
+       ],
+       "ordem_fixa": false
+      }
+     ]
+    },
+    {
+     "nome": "B",
+     "exercicios": [
+      {
+       "ordem": 1,
+       "nome": "Leg press",
+       "maquina": 2,
+       "substitutas": [
+        1
+       ],
+       "ordem_fixa": true
+      },
+      {
+       "ordem": 2,
+       "nome": "Extensora",
+       "maquina": 1,
+       "substitutas": [
+        2
+       ],
+       "ordem_fixa": false
+      }
+     ]
+    }
+   ]
+  },
+  "erros": [
+   "treino 'A', exercício 3: exercício sem aparelho monitorado não tem substitutas"
+  ],
+  "normalizada": null
+ },
+ {
+  "doc": {
+   "id": "ficha-iniciante",
+   "nome": "Ficha iniciante (ABC), exemplo",
+   "treinos": [
+    {
+     "nome": "A",
+     "exercicios": [
+      {
+       "ordem": 1,
+       "nome": "Supino",
+       "maquina": 1,
+       "substitutas": [],
+       "ordem_fixa": "sim"
+      },
+      {
+       "ordem": 2,
+       "nome": "Puxada",
+       "maquina": 2,
+       "substitutas": [],
+       "ordem_fixa": false
+      },
+      {
+       "ordem": 3,
+       "nome": "Rosca direta",
+       "maquina": null,
+       "substitutas": [],
+       "ordem_fixa": false
+      }
+     ]
+    },
+    {
+     "nome": "B",
+     "exercicios": [
+      {
+       "ordem": 1,
+       "nome": "Leg press",
+       "maquina": 2,
+       "substitutas": [
+        1
+       ],
+       "ordem_fixa": true
+      },
+      {
+       "ordem": 2,
+       "nome": "Extensora",
+       "maquina": 1,
+       "substitutas": [
+        2
+       ],
+       "ordem_fixa": false
+      }
+     ]
+    }
+   ]
+  },
+  "erros": [
+   "treino 'A', exercício 1: ordem_fixa deve ser true ou false"
+  ],
+  "normalizada": null
+ },
+ {
+  "doc": {
+   "id": "ficha-iniciante",
+   "nome": "Ficha iniciante (ABC), exemplo",
+   "treinos": [
+    {
+     "nome": "A",
+     "exercicios": [
+      5
+     ]
+    },
+    {
+     "nome": "B",
+     "exercicios": [
+      {
+       "ordem": 1,
+       "nome": "Leg press",
+       "maquina": 2,
+       "substitutas": [
+        1
+       ],
+       "ordem_fixa": true
+      },
+      {
+       "ordem": 2,
+       "nome": "Extensora",
+       "maquina": 1,
+       "substitutas": [
+        2
+       ],
+       "ordem_fixa": false
+      }
+     ]
+    }
+   ]
+  },
+  "erros": [
+   "treino 'A': exercício inválido"
+  ],
+  "normalizada": null
+ },
+ {
+  "doc": {
+   "id": "ficha-iniciante",
+   "nome": "Ficha iniciante (ABC), exemplo",
+   "treinos": [
+    {
+     "nome": "A",
+     "exercicios": [
+      {
+       "ordem": 3,
+       "nome": "Rosca direta",
+       "maquina": null,
+       "substitutas": [],
+       "ordem_fixa": false
+      },
+      {
+       "ordem": 2,
+       "nome": "Puxada",
+       "maquina": 2,
+       "substitutas": [],
+       "ordem_fixa": false
+      },
+      {
+       "ordem": 1,
+       "nome": "Supino",
+       "maquina": 1,
+       "substitutas": [],
+       "ordem_fixa": true
+      }
+     ]
+    },
+    {
+     "nome": "B",
+     "exercicios": [
+      {
+       "ordem": 1,
+       "nome": "Leg press",
+       "maquina": 2,
+       "substitutas": [
+        1
+       ],
+       "ordem_fixa": true
+      },
+      {
+       "ordem": 2,
+       "nome": "Extensora",
+       "maquina": 1,
+       "substitutas": [
+        2
+       ],
+       "ordem_fixa": false
+      }
+     ]
+    }
+   ]
+  },
+  "erros": [],
+  "normalizada": {
+   "id": "ficha-iniciante",
+   "nome": "Ficha iniciante (ABC), exemplo",
+   "treinos": [
+    {
+     "nome": "A",
+     "exercicios": [
+      {
+       "ordem": 1,
+       "nome": "Supino",
+       "maquina": 1,
+       "substitutas": [],
+       "ordem_fixa": true
+      },
+      {
+       "ordem": 2,
+       "nome": "Puxada",
+       "maquina": 2,
+       "substitutas": [],
+       "ordem_fixa": false
+      },
+      {
+       "ordem": 3,
+       "nome": "Rosca direta",
+       "maquina": null,
+       "substitutas": [],
+       "ordem_fixa": false
+      }
+     ]
+    },
+    {
+     "nome": "B",
+     "exercicios": [
+      {
+       "ordem": 1,
+       "nome": "Leg press",
+       "maquina": 2,
+       "substitutas": [
+        1
+       ],
+       "ordem_fixa": true
+      },
+      {
+       "ordem": 2,
+       "nome": "Extensora",
+       "maquina": 1,
+       "substitutas": [
+        2
+       ],
+       "ordem_fixa": false
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "doc": {
+   "id": "ficha-iniciante",
+   "nome": "Ficha iniciante (ABC), exemplo",
+   "treinos": [
+    {
+     "nome": "A",
+     "exercicios": [
+      {
+       "ordem": 1,
+       "nome": "Supino",
+       "maquina": 1
+      },
+      {
+       "ordem": 2,
+       "nome": "Puxada",
+       "maquina": 2
+      },
+      {
+       "ordem": 3,
+       "nome": "Rosca direta",
+       "maquina": null
+      }
+     ]
+    },
+    {
+     "nome": "B",
+     "exercicios": [
+      {
+       "ordem": 1,
+       "nome": "Leg press",
+       "maquina": 2,
+       "substitutas": [
+        1
+       ],
+       "ordem_fixa": true
+      },
+      {
+       "ordem": 2,
+       "nome": "Extensora",
+       "maquina": 1,
+       "substitutas": [
+        2
+       ],
+       "ordem_fixa": false
+      }
+     ]
+    }
+   ]
+  },
+  "erros": [],
+  "normalizada": {
+   "id": "ficha-iniciante",
+   "nome": "Ficha iniciante (ABC), exemplo",
+   "treinos": [
+    {
+     "nome": "A",
+     "exercicios": [
+      {
+       "ordem": 1,
+       "nome": "Supino",
+       "maquina": 1,
+       "substitutas": [],
+       "ordem_fixa": false
+      },
+      {
+       "ordem": 2,
+       "nome": "Puxada",
+       "maquina": 2,
+       "substitutas": [],
+       "ordem_fixa": false
+      },
+      {
+       "ordem": 3,
+       "nome": "Rosca direta",
+       "maquina": null,
+       "substitutas": [],
+       "ordem_fixa": false
+      }
+     ]
+    },
+    {
+     "nome": "B",
+     "exercicios": [
+      {
+       "ordem": 1,
+       "nome": "Leg press",
+       "maquina": 2,
+       "substitutas": [
+        1
+       ],
+       "ordem_fixa": true
+      },
+      {
+       "ordem": 2,
+       "nome": "Extensora",
+       "maquina": 1,
+       "substitutas": [
+        2
+       ],
+       "ordem_fixa": false
+      }
+     ]
+    }
+   ]
+  }
+ }
+]

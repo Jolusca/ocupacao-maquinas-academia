@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Veja quais máquinas da academia estão livres agora e qual exercício fazer em seguida.">
+  <title>Máquinas da academia</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/tokens.css">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <a class="pular" href="#treino">Ir para o meu treino</a>
+  <header class="topo">
+    <h1>Máquinas agora</h1>
+    <p id="atualizacao" class="suave">Carregando…</p>
+  </header>
+
+  <div id="aviso" class="aviso" role="status" hidden></div>
+
+  <main>
+    <section aria-labelledby="titulo-maquinas" id="secao-maquinas">
+      <h2 id="titulo-maquinas" class="so-leitor">Estado das máquinas</h2>
+      <div id="estado-vazio" class="mensagem" hidden></div>
+      <ul id="lista-maquinas" class="maquinas" aria-busy="true"></ul>
+    </section>
+
+    <section aria-labelledby="titulo-treino" id="treino" class="cartao">
+      <h2 id="titulo-treino">Meu treino</h2>
+      <p id="nota-exemplo" class="suave" hidden>Fichas de exemplo: o professor ainda não cadastrou as fichas.</p>
+
+      <div class="campo">
+        <label for="ficha">Ficha</label>
+        <select id="ficha" disabled><option>Carregando fichas…</option></select>
+      </div>
+      <div class="campo">
+        <span id="rotulo-treino">Treino de hoje</span>
+        <div id="treinos" class="segmentado" role="group" aria-labelledby="rotulo-treino"></div>
+      </div>
+
+      <div id="recomendacao" class="recomendacao" hidden aria-live="polite">
+        <p id="rec-titulo" class="rec-titulo"></p>
+        <p id="rec-detalhe" class="rec-detalhe"></p>
+      </div>
+
+      <ol id="exercicios" class="exercicios"></ol>
+      <button id="recomecar" type="button" class="secundario" hidden>Recomeçar treino</button>
+    </section>
+  </main>
+
+  <footer class="rodape suave">
+    <p>Projeto TI0148 · Sistemas Embarcados · UFC. Os dados vêm de sensores ultrassônicos e podem errar: na dúvida, olhe a máquina.</p>
+  </footer>
+
+  <div id="anuncio" class="so-leitor" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>

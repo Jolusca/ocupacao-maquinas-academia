@@ -21,7 +21,7 @@ IMPRESSAO = [
     ("tampa", "Tampa única", "#6fa8dc", "Sem número (etiqueta adesiva). Bolsos dos ímãs, rebaixos das cabeças M4 e marcas de velcro; face de fora na mesa"),
     ("teste_inserto", "Teste do inserto M4", "#f6b26b", "Imprimir PRIMEIRO: 5 furos de 5,0 a 5,8 mm; o que prender o inserto sem rachar é o furo certo"),
     ("teste_usb", "Teste do USB-C", "#f6b26b", "Fatia com a abertura do USB-C (teto reto: ligar o SUPORTE do fatiador) e a aba da abraçadeira: confere o encaixe do seu cabo"),
-    ("teste_sensor", "Teste do sensor", "#f6b26b", "Fatia com os dois furos do HC-SR04 (17,2 mm) e a faixa do conector"),
+    ("teste_sensor", "Teste do sensor", "#f6b26b", "Fatia com os dois furos do HC-SR04 (16,4 mm) e a faixa do conector"),
 ]
 
 # montagem: (arquivo dentro de montagem/ ou base, nome, cor, grupo, sobe_na_explosao, opacidade)
@@ -76,13 +76,13 @@ HTML = r"""<!doctype html>
     <table>
       <tr><td>Caixa montada</td><td>120 × 43,5 × 30 mm</td></tr>
       <tr><td>Fixador</td><td>parafuso M4 × 8 mm (cabeça abaulada)</td></tr>
-      <tr><td>Furo do inserto (típico)</td><td>5,4 mm, confirmar no teste</td></tr>
+      <tr><td>Furo do inserto</td><td>5,2 mm (testado: 5,4 coube, 5,2 fica mais justo com ferro quente)</td></tr>
       <tr><td>Furo passante da tampa</td><td>4,6 mm</td></tr>
       <tr><td>Rebaixo da cabeça</td><td>Ø 8,4 × 3,4 mm</td></tr>
       <tr><td>Engate no inserto</td><td>6,8 mm</td></tr>
-      <tr><td>Abertura do USB-C</td><td>14,5 × 11 mm, teto reto</td></tr>
+      <tr><td>Abertura do USB-C</td><td>13,0 × 9,0 mm, teto reto (cabos de até 12,15 × 6,45 mm)</td></tr>
       <tr><td>Suporte do fatiador</td><td>só no teto da abertura do USB-C</td></tr>
-      <tr><td>Furos do sensor</td><td>2 × Ø 17,2 mm</td></tr>
+      <tr><td>Furos do sensor</td><td>2 × Ø 16,4 mm (redondos)</td></tr>
       <tr><td>Ímãs (na tampa)</td><td>2 × Ø 10 × 2 mm</td></tr>
     </table>
     <p class="sub" style="margin-top:8px">Ordem de impressão: os 3 testes primeiro; base e tampa só depois de o inserto M4 encaixar.</p>

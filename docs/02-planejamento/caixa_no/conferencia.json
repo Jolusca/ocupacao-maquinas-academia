@@ -11,7 +11,7 @@
     26.0
   ],
   "furos_sensor": {
-    "diametro": 17.2,
+    "diametro": 16.4,
     "distancia_centros": 26.0,
     "centro_x": 94.0,
     "centro_y": 13.0
@@ -19,10 +19,10 @@
   "abertura_usb": {
     "centro_x": 20.16,
     "centro_z": 11.7,
-    "largura": 14.5,
-    "altura_do_retangulo": 11.0,
+    "largura": 13.0,
+    "altura_do_retangulo": 9.0,
     "teto": "reto: pede suporte do fatiador",
-    "altura_total": 11.0
+    "altura_total": 9.0
   },
   "distancia_conector_usb_a_parede_mm": 1.5,
   "folga_c1_ate_tampa_mm": 2.0,
@@ -45,14 +45,14 @@
       "usb_c_esp": 1.5,
       "c1": 2.0,
       "sensor_pcb": 0.5,
-      "cilindro_1": 3.0,
-      "cilindro_2": 3.0,
+      "cilindro_1": 3.1,
+      "cilindro_2": 3.1,
       "conector_sensor": 5.0,
       "led_rgb": 11.16
     },
     "chanfro_na_mesa_mm": 0.6,
     "raio_dos_cantos_mm": 3.0,
-    "pilar_inserto_parede_mm": 2.55,
+    "pilar_inserto_parede_mm": 2.65,
     "area_do_texto_mais_fina_que_0,8mm": "0.0%",
     "velcro": {
       "retangulo_mm": [
@@ -97,13 +97,13 @@
     ]
   },
   "pecas_stl": {
-    "base": 32.62,
+    "base": 32.98,
     "tampa": 13.11,
-    "teste_sensor": 8.37,
-    "teste_usb": 4.11,
+    "teste_sensor": 8.59,
+    "teste_usb": 4.19,
     "teste_inserto": 6.49
   },
-  "volume_base_cm3": 32.62,
+  "volume_base_cm3": 32.98,
   "volume_tampa_cm3": 13.11,
   "colisoes": {
     "placa_perfurada": {

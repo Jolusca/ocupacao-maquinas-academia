@@ -60,10 +60,10 @@ C1_ROW_CENTER = 1.5     # centro entre as linhas O e R (1,5 passos a partir da l
 S_L, S_W = 45.0 + MARGEM, 20.0 + MARGEM   # datasheet 45 x 20; medido pelo Marcos em 28/11: 45 x 20; + margem
 S_PCB_T = 1.6
 S_TOTAL_T = 13.0        # da frente dos cilindros até as costas da placa; medido em 28/11: 13 mm (o datasheet diz 15 com o conector)
-TX_D = 16.0
-TX_CC = 26.0            # [CONFIRMAR] distância entre os centros dos cilindros
-HOLE_D = 17.2           # furo dos cilindros de 16 mm (folga de 0,6 mm de cada lado: cobre +-1 mm da régua no diâmetro)
-HOLE_SLOT = 2.0         # o furo é alongado em x por esse tanto: tolera +-1 mm no espaçamento dos cilindros (medido 26 mm)
+TX_D = 15.8            # medido com paquímetro em 30/11/2026 (borda metálica do cilindro)
+TX_CC = 26.0            # medido em 30/11/2026: 41,75 mm de fora a fora - 15,8 mm = 25,95 mm; fica 26,0 (o furo alongado cobre a diferença)
+HOLE_D = 16.4          # furo CIRCULAR para cilindros de 15,8 mm: folga de 0,3 mm de cada lado (30/11/2026; o 1o teste, com 17,2 alongado, entrou sem forçar)
+HOLE_SLOT = 0.0         # 0 = furo redondo (espaçamento confirmado em 25,95 mm). Se um dia precisar de tolerância, use 1,0 a 2,0: alonga o furo em x
 HOLE_CHAMFER = 1.0      # chanfro por fora, para não cortar o cone de som
 SENSOR_RECESS = 0.5     # quanto a frente dos cilindros fica atrás da face de fora (se o sensor for 1 mm mais fundo, sobra no máximo 0,5 mm para fora)
 # conector Dupont do sensor: bloco único de 4 pinos, rígido, deitado no plano da placa e saindo pela borda LONGA (foto de 28/11)
@@ -84,7 +84,8 @@ BOARD_POST = 4.5
 # rebaixo da cabeça 8,4 mm. A tampa tem 2 mm e o rebaixo 1,2 mm, então só 0,8 mm do parafuso fica na tampa: M4 x 8 engata 7,2 mm no inserto.
 # INSERT_DEPTH 9 mm cabe inserto de até ~8,1 mm (comprimento comum) e deixa a ponta do parafuso entrar sem bater no fundo.
 # Pilar de 10,5 mm deixa 2,55 mm de parede ao redor do furo (>= parede de 2 mm da caixa).
-SCREW_POST_D, INSERT_D, INSERT_DEPTH = 10.5, 5.4, 9.0
+# Teste_inserto impresso (30/11/2026): o inserto coube no furo de 5,4 mm, mas como entra com ferro quente o de 5,2 mm fica mais justo: INSERT_D = 5,2.
+SCREW_POST_D, INSERT_D, INSERT_DEPTH = 10.5, 5.2, 9.0
 # Cabeça ABAULADA (confirmado em 29/11/2026): altura 3,1 mm em cruz (DIN 7985), 2,4 mm em fenda; diâmetro ~8 mm. A face da tampa vai contra a máquina
 # (ímãs e velcro), então a cabeça NÃO pode sair do plano: o rebaixo tem a altura da cabeça + 0,3 mm. Como a tampa só tem 2 mm, ela ganha um reforço por
 # dentro (SCREW_BOSS_H) e o pilar da base fica esse tanto mais baixo; SCREW_FLOOR é o material que sobra sob a cabeça (apoio do aperto).
@@ -95,11 +96,13 @@ INSERT_TEST_D0, INSERT_TEST_STEP = 5.0, 0.2   # teste_inserto: 5 furos de 5,0 a 
 PRESS = 4.5             # lado dos pilares que prendem as placas por cima (pino fino quebra: Hubs recomenda >= 5 mm; 4,5 é o que cabe sem encostar em componente)
 PRESS_GAP = 1.0           # folga entre os pilares da tampa e as placas (absorve +-1 mm da régua; uma fita de espuma de 1 mm tira a folga)
 LIP_T, LIP_H, LIP_CLEAR = 1.2, 1.5, 0.3                # aba de encaixe da tampa
-USB_OPEN_W, USB_OPEN_H, USB_OPEN_R = 14.5, 11.0, 1.5   # abertura: plugue USB-C 12,35 x 6,5 mm + 1 mm de cada lado (regra da Hubs: 2 mm no total)
+# Abertura apertada em 30/11/2026 com 3 cabos medidos (largura x altura): 12,15 x 5,35; 12,0 x 6,15; 11,0 x 6,45. Maior largura 12,15 (+0,85 de folga total = 13,0) e maior altura 6,45
+# (+2,55 = 9,0; a altura sobra porque o centro do conector da ESP mediu 4,8 mm do teto da abertura, ~0,7 mm abaixo do centro de 11 mm do modelo antigo).
+USB_OPEN_W, USB_OPEN_H, USB_OPEN_R = 13.0, 9.0, 1.5
 # Teto da abertura (decidido em 29/11/2026): RETO, e o SUPORTE do teto fica por conta do fatiador (suporte automático, em qualquer lugar). Com True, o teto
 # ganha um 'telhado' de 45 graus e a peça imprime sem suporte (a abertura fica 3,5 mm mais alta).
 USB_TELHADO = False
-USB_PLUG_W, USB_PLUG_H, USB_PLUG_LEN = 12.35, 6.5, 25.0   # padrão USB-C; o plugue do Marcos mediu 10 x 6 mm (+-1), então este tamanho cobre o dele e cabos mais largos
+USB_PLUG_W, USB_PLUG_H, USB_PLUG_LEN = 12.35, 6.5, 25.0   # padrão USB-C (máximo da norma); os 3 cabos do Marcos medidos em 30/11/2026 cabem nele (o maior: 12,15 x 6,45)
 
 # --- ímãs de fixação (na tampa, que é o fundo da caixa; ficam na ponta do SENSOR, longe da antena da ESP)
 MAG_D, MAG_H = 10.0, 2.0            # [CONFIRMAR] ímã de neodímio em disco 10 x 2 mm
@@ -347,7 +350,8 @@ def build_base():
         cuts.append(cyl(px, py, SCREW_POST_TOP - INSERT_DEPTH, SCREW_POST_TOP + 1, INSERT_D / 2, 32))
     # furos do sensor (com chanfro por fora)
     for hx in hole_xs:
-        cuts.append(box(hx - HOLE_SLOT / 2, hx + HOLE_SLOT / 2, sensor_cy - HOLE_D / 2, sensor_cy + HOLE_D / 2, -1, Z_FLOOR + 1))
+        if HOLE_SLOT > 0:
+            cuts.append(box(hx - HOLE_SLOT / 2, hx + HOLE_SLOT / 2, sensor_cy - HOLE_D / 2, sensor_cy + HOLE_D / 2, -1, Z_FLOOR + 1))
         for dx in (-HOLE_SLOT / 2, HOLE_SLOT / 2):
             cuts.append(cyl(hx + dx, sensor_cy, -1, Z_FLOOR + 1, HOLE_D / 2))
             # chanfro de 45 graus: raio HOLE_D/2 + HOLE_CHAMFER na face de fora (z=0), caindo até HOLE_D/2 em z=HOLE_CHAMFER

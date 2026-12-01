@@ -92,3 +92,40 @@ class ReaberturaTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MainComVariosQuadrosTests(unittest.TestCase):
+    """Regressão: o main() sobrescrevia a variável do estado da porta com o estado do quadro (0/1),
+    e a leitura seguinte quebrava com TypeError assim que chegava o segundo quadro válido."""
+
+    def rodar(self, linhas):
+        import contextlib
+        import io
+        from unittest import mock
+
+        fila = [l.encode() for l in linhas]
+
+        class SerialFalsa:
+            def readline(self_inner):
+                return fila.pop(0) if fila else b""
+
+            def close(self_inner):
+                pass
+
+        saida = io.StringIO()
+        with mock.patch.object(le_serial, "abrir", return_value=SerialFalsa()), \
+             mock.patch.object(sys, "argv", ["le_serial.py", "/dev/falsa", "-t", "0.3"]), \
+             contextlib.redirect_stdout(saida):
+            le_serial.main()
+        return saida.getvalue()
+
+    def test_dois_quadros_validos_seguidos_nao_quebram_e_aparecem_no_resumo(self):
+        texto = self.rodar(["N01,1,5\n", "N01,0,6\n", "N02,1,9\n"])
+        self.assertIn("N01  OCUPADA  seq=5", texto)
+        self.assertIn("N01  livre    seq=6", texto)
+        self.assertIn("N02: 1 quadros", texto)
+        self.assertIn("N01: 2 quadros, 0 perdidos", texto)
+
+    def test_o_resumo_final_mostra_as_quedas_da_porta_como_numero(self):
+        texto = self.rodar(["N01,1,1\n", "N01,0,2\n"])
+        self.assertIn("quedas da porta: 0", texto)

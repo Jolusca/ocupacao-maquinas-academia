@@ -144,11 +144,11 @@ def main():
             invalidas += 1
             mostrar(f"{time.time() - inicio:6.1f}s  linha fora do contrato: {linha!r}")
             continue
-        no, estado, seq = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        no, ocupada, seq = int(m.group(1)), int(m.group(2)), int(m.group(3))   # nao chamar de 'estado': e o dict da porta
         d = por_no.setdefault(no, {"n": 0, "ultimo": None, "lacunas": 0, "dup": 0, "reinicios": 0})
         if contar_seq(d, seq):
             mostrar(f"{time.time() - inicio:6.1f}s  N{no:02d}  (o seq voltou para tras: o no reiniciou)")
-        mostrar(f"{time.time() - inicio:6.1f}s  N{no:02d}  {'OCUPADA' if estado else 'livre  '}  seq={seq}")
+        mostrar(f"{time.time() - inicio:6.1f}s  N{no:02d}  {'OCUPADA' if ocupada else 'livre  '}  seq={seq}")
 
     print("\n--- resumo ---")
     for no, d in sorted(por_no.items()):

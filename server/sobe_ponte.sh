@@ -14,5 +14,5 @@ mkdir -p "$HOME/testes"
 LOG="$HOME/testes/$(date -I)-ensaio.log"
 echo "porta: $PORTA"
 echo "registro: $LOG   (Ctrl-C para parar)"
-systemd-inhibit --what=sleep:idle --why="ensaio da ponte" \
+systemd-inhibit --what=sleep:idle:handle-lid-switch --why="ensaio da ponte" \
   venv/bin/python -m server.bridge --porta "$PORTA" 2>&1 | tee -a "$LOG"

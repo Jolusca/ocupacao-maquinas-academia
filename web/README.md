@@ -46,7 +46,7 @@ Variáveis de ambiente do projeto (Production):
 | `MONGODB_DB` | `gym_occupancy` (padrão) |
 
 O Atlas precisa aceitar a Vercel: as funções saem por IPs variáveis, então a lista de IPs fica com `0.0.0.0/0` enquanto a página estiver no ar
-(o risco é limitado pelo usuário só de leitura; remover depois da entrega).
+(o risco é limitado pelo usuário só de leitura). Decisão de 30/11/2026: manter até as notas saírem, porque fechar derruba a página durante a correção.
 
 ```
 vercel deploy --prod

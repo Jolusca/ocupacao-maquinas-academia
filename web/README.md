@@ -13,6 +13,10 @@ ponte (notebook) → Atlas (gym_occupancy) ← Vercel Functions (/api/*) ← pá
 | `GET /api/machines` | estado de cada máquina: `situacao` (`livre`, `ocupada`, `sem_sinal`), `ocupada_desde` |
 | `GET /api/routines` | fichas de treino (as do banco; senão a de exemplo, com `"exemplo": true`) |
 | `GET /api/recommendation?rotina=&treino=&feitos=1,2` | próximo exercício e máquina |
+| `GET /api/raw` | (análise) documentos brutos de `nodes` e a hora do servidor |
+| `GET /api/history?node=&limite=` | (análise) últimas mudanças de estado de um nó (limite até 200) |
+
+**Modo análise (`/analise`)**: página sem link na do aluno, só para a apresentação (saúde da cadeia, documento bruto de cada nó, ritmo dos quadros, histórico com durações). Mostra só o que o banco guarda: a distância bruta não é gravada.
 
 Erros: 400 parâmetro inválido, 404, 405 (só GET), 503 banco fora. Sempre JSON, sem detalhe do banco.
 
@@ -23,7 +27,7 @@ Erros: 400 parâmetro inválido, 404, 405 (só GET), 503 banco fora. Sempre JSON
 ```
 cd web
 npm install
-npm test                 # testes, sem rede
+npm test                 # 98 testes, sem rede
 node dev.js              # http://127.0.0.1:3000 com dados de demonstração (2 máquinas simuladas)
 SEM_SINAL=1 node dev.js  # acrescenta uma 3ª máquina sem sinal
 MONGODB_URI='...' node dev.js   # o mesmo, lendo o Atlas de verdade

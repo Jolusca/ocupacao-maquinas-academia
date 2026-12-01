@@ -109,6 +109,25 @@ Login, cadastro de ficha pela página, gráficos de uso, ranking, horários de p
 **H5.5** Como frequentador, quero a página legível no escuro e no claro, seguindo o aparelho.
 - Dado `prefers-color-scheme: dark`, então os blocos de livre e ocupada usam tons claros sobre fundo escuro, com contraste mínimo de 4,5:1.
 
+### E6 Modo análise (apoio à apresentação, NÃO é produto) — acrescentado em 30/11/2026
+Página separada em `/analise`, sem link na página do aluno, para o grupo mostrar os dados por trás do placar durante a apresentação.
+Só mostra o que existe no banco: a **distância bruta não é gravada** (o quadro leva só `N<id>,<estado>,<seq>`); o `dist=` fica no log serial do N01.
+
+**H6.1** Como apresentador, quero ver o documento bruto de cada nó, para mostrar o que a ponte gravou.
+- Dado que o banco tem os nós 1 e 2, então vejo `node`, `name`, `state`, `seq`, `last_seen` (e "há N s") e `online`, junto da situação que a página deriva.
+
+**H6.2** Como apresentador, quero ver o ritmo dos quadros, para provar o sinal de vida de 15 s.
+- Dado consultas sucessivas, então vejo quantos quadros chegaram desde a última consulta (diferença de `seq`, com a volta em 65535) e o intervalo médio entre quadros.
+
+**H6.3** Como apresentador, quero o histórico de mudanças de estado com a duração de cada uma, para contar a história da demonstração.
+- Dado `telemetry` com linhas de um nó, então vejo as últimas mudanças, da mais recente à mais antiga, com hora local, estado, `seq` e quanto tempo durou (a mais recente dura até agora).
+
+**H6.4** Como apresentador, quero ver a saúde da cadeia, para explicar um atraso ao vivo.
+- Dado a página aberta, então vejo se o Atlas responde, a latência da consulta e a diferença entre o relógio do navegador e o do servidor.
+
+**H6.5** Como dono do banco, quero que o modo análise só leia.
+- Dado `GET /api/raw` e `GET /api/history?node=&limite=`, então valem as mesmas regras de entrada (inteiros ASCII, limite entre 1 e 200, 400 se inválido), 405 para outros métodos e 503 sem vazar o erro do banco.
+
 ## Regras de domínio (iguais às do servidor Python)
 Ver `server/recomendacao.py` no mesmo repositório: ordem da ficha, `ordem_fixa`, substitutas, peso livre sempre disponível,
 estimativa de liberação (média dos usos menos o tempo decorrido; senão a mais antiga; senão sem dados).

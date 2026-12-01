@@ -14,6 +14,8 @@ import { recomendar } from "./recomendacao.js";
 
 const LIMITE_FEITOS = 50;
 const LIMITE_HISTORICO = 500;
+const LIMITE_ANALISE_PADRAO = 50;
+const LIMITE_ANALISE_MAXIMO = 200;
 const CABECALHOS = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
 // Só dígitos ASCII e poucos (como o Python): evita "²", números gigantes e textos esquisitos.
 const INTEIRO = /^[0-9]{1,6}$/;
@@ -104,6 +106,23 @@ async function recomendacao(consulta, fonte, agora) {
   return saida(200, { ...resposta, rotina: rotina.id, treino: treino.nome, feitos });
 }
 
+// Modo análise (apoio à apresentação): documento bruto de nodes e hora do servidor.
+async function bruto(fonte, agora) {
+  const nodes = await doBanco(fonte.nodes());
+  return saida(200, { servidor_agora: agora.toISOString(), nodes });
+}
+
+// Modo análise: últimas linhas de telemetry de um nó (mais recente primeiro).
+async function historicoDoNo(consulta, fonte) {
+  const node = inteiroPositivo(consulta.get("node"));
+  if (node === null) return erro(400, "node deve ser um inteiro positivo");
+  const texto = consulta.get("limite");
+  const pedido = texto === null ? LIMITE_ANALISE_PADRAO : inteiroPositivo(texto);
+  if (pedido === null) return erro(400, "limite deve ser um inteiro positivo");
+  const linhas = await doBanco(fonte.historico(node, Math.min(pedido, LIMITE_ANALISE_MAXIMO)));
+  return saida(200, linhas);
+}
+
 // in: {metodo, caminho, consulta: URLSearchParams}; out: {status, headers, corpo}
 export async function responder({ metodo, caminho, consulta }, fonte, agora = new Date()) {
   try {
@@ -128,6 +147,8 @@ export async function responder({ metodo, caminho, consulta }, fonte, agora = ne
       return saida(200, r);
     }
     if (rota === "/api/recommendation") return await recomendacao(consulta, fonte, agora);
+    if (rota === "/api/raw") return await bruto(fonte, agora);
+    if (rota === "/api/history") return await historicoDoNo(consulta, fonte);
     return erro(404, "rota não encontrada");
   } catch (e) {
     if (e instanceof BancoIndisponivel) return erro(503, "banco indisponível");

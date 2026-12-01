@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Análise · Máquinas da academia</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/tokens.css">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/analise.css">
+  <script type="module" src="/analise.js"></script>
+</head>
+<body class="analise">
+  <header class="topo">
+    <h1>Análise</h1>
+    <p class="resumo">Dados por trás do placar</p>
+    <p class="atualizacao"><span class="ponto" aria-hidden="true"></span><span id="ultima">Carregando…</span></p>
+  </header>
+
+  <div class="aviso aviso-fixo" role="note">
+    <strong>Apoio à apresentação; não faz parte do produto.</strong>
+    Só aparece o que o banco guarda: a distância bruta não é gravada (o quadro leva só nó, estado e seq). A distância do N01 fica no log da ponte, no terminal.
+  </div>
+  <div id="erro-analise" class="aviso" role="status" hidden></div>
+
+  <main>
+    <section aria-labelledby="t-saude">
+      <h2 id="t-saude">Saúde da cadeia</h2>
+      <dl class="saude">
+        <div><dt>Atlas</dt><dd id="saude-atlas">—</dd></div>
+        <div><dt>Latência da consulta</dt><dd id="saude-latencia">—</dd></div>
+        <div><dt>Relógio (navegador − servidor)</dt><dd id="saude-relogio">—</dd></div>
+      </dl>
+      <p class="suave nota">A diferença de relógio inclui a latência da rede. Acima de 30 s, um nó saudável pode aparecer como sem sinal.</p>
+    </section>
+
+    <section aria-labelledby="t-nos">
+      <h2 id="t-nos">Nós (documento bruto de <code>nodes</code>)</h2>
+      <div id="nos" class="nos"></div>
+    </section>
+
+    <section aria-labelledby="t-json">
+      <h2 id="t-json">JSON bruto</h2>
+      <details>
+        <summary>Mostrar o que a API devolveu</summary>
+        <pre id="json-bruto" class="json">—</pre>
+      </details>
+    </section>
+
+    <p><a href="/">Voltar para a página do aluno</a></p>
+  </main>
+</body>
+</html>

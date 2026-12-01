@@ -64,6 +64,10 @@ Histórias: H1.1 a H1.4, H2.1 a H2.3, H3.1 a H3.3. Teste: funções de apresenta
 **Status:** ✅ Concluído (30/11/2026): direção B aprovada entre 3 style tiles; fontes OFL hospedadas por nós; tokens claro e escuro com contraste AA testado; 76 testes no total
 Histórias: H5.1 a H5.5. Teste: lógica (`resumo`, `progresso`, `podeMarcarFeito`, selos), contraste dos blocos sólidos, página inteira em jsdom.
 
+### M8 · Modo análise (`/analise`, apoio à apresentação) — Médio
+**Status:** ✅ Concluído (30/11/2026): `/api/raw` e `/api/history` (somente leitura, 400/405/503), página `/analise` sem link na do aluno (saúde da cadeia, documento bruto por nó, ritmo dos quadros por `seq`, histórico com durações, JSON bruto); 98 testes no total. Limite assumido: a distância bruta não é gravada no banco
+Histórias: H6.1 a H6.5. Rotas `GET /api/raw` e `GET /api/history`; página `public/analise.html`; lógica pura em `public/analise-logica.js`. Teste: rotas, lógica (seq com volta, intervalo, durações, relógio) e página em jsdom.
+
 ### M6 · Deploy na Vercel e homologação — Pequeno
 **Status:** ✅ Concluído (30/11/2026): produção em https://ocupacao-maquinas-academia.vercel.app lendo o Atlas com o usuário `pagina` (papel `read@gym_occupancy`, sem permissão de escrita, conferido por `connectionStatus`): /api/health `mongo.ok=true`, 2 máquinas e 2 fichas vindas do banco; sem a ponte rodando as máquinas aparecem como sem sinal (correto). Falta só o ensaio com a ponte gravando ao vivo
 Histórias: H4.1, H4.2. Teste: `/api/health` e fumaça das rotas em produção; auditoria de segredos no repositório.
@@ -80,6 +84,7 @@ Histórias: H4.1, H4.2. Teste: `/api/health` e fumaça das rotas em produção; 
 | H3.2, H3.3 | M2, M5 |
 | H4.1, H4.2 | M4, M6 |
 | H5.1 a H5.5 | M5, M7 |
+| H6.1 a H6.5 | M4, M8 |
 
 ## Riscos
 

@@ -151,3 +151,42 @@ test("erro inesperado no código vira 500 em JSON, sem detalhe", async () => {
   assert.ok([500, 503].includes(r.status));
   assert.deepEqual(Object.keys(r.corpo), ["erro"]);
 });
+
+test("raw: devolve os documentos de nodes como estão e a hora do servidor (para medir a diferença de relógio)", async () => {
+  const r = await pedir("/api/raw");
+  assert.equal(r.status, 200);
+  assert.equal(r.corpo.servidor_agora, agora.toISOString());
+  assert.deepEqual(r.corpo.nodes.map((n) => [n.node, n.state, n.seq, n.online]), [[1, 0, 1, true], [2, 1, 1, true]]);
+  assert.ok(r.corpo.nodes[0].last_seen instanceof Date || typeof r.corpo.nodes[0].last_seen === "string");
+});
+
+test("raw: banco fora -> 503 sem vazar; método errado -> 405", async () => {
+  const r = await pedir("/api/raw", { fonte: fonteFalsa({ nodes: async () => { throw new Error("mongodb+srv://u:senha@h"); } }) });
+  assert.deepEqual([r.status, r.corpo], [503, { erro: "banco indisponível" }]);
+  assert.equal((await pedir("/api/raw", { metodo: "POST" })).status, 405);
+});
+
+test("history: linhas de telemetry de um nó, limite padrão 50 e teto 200", async () => {
+  const chamadas = [];
+  const fonte = fonteFalsa({ historico: async (no, limite) => { chamadas.push([no, limite]); return [{ node: no, state: 1, seq: 9, ts: seg(10) }]; } });
+  let r = await pedir("/api/history?node=2", { fonte });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.corpo.map((l) => [l.node, l.state, l.seq]), [[2, 1, 9]]);
+  await pedir("/api/history?node=2&limite=20", { fonte });
+  await pedir("/api/history?node=2&limite=99999", { fonte });
+  assert.deepEqual(chamadas, [[2, 50], [2, 20], [2, 200]]);
+});
+
+test("history: entrada inválida -> 400 (nó ausente, não inteiro, limite zero ou estranho)", async () => {
+  for (const url of ["/api/history", "/api/history?node=a", "/api/history?node=0", "/api/history?node=1;2", "/api/history?node=%C2%B2",
+    "/api/history?node=1&limite=0", "/api/history?node=1&limite=x", "/api/history?node=1&limite=-3", "/api/history?node=1234567"]) {
+    const r = await pedir(url);
+    assert.equal(r.status, 400, url);
+    assert.equal(typeof r.corpo.erro, "string");
+  }
+});
+
+test("history: banco fora -> 503", async () => {
+  const r = await pedir("/api/history?node=1", { fonte: fonteFalsa({ historico: async () => { throw new Error("x"); } }) });
+  assert.equal(r.status, 503);
+});

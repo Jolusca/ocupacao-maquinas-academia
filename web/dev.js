@@ -44,7 +44,8 @@ http.createServer(async (req, res) => {
     res.writeHead(r.status, r.headers);
     return res.end(r.corpo === null ? undefined : JSON.stringify(r.corpo));
   }
-  const arquivo = normalize(join(RAIZ, url.pathname === "/" ? "index.html" : url.pathname));
+  const caminho = url.pathname === "/" ? "index.html" : url.pathname === "/analise" ? "analise.html" : url.pathname;
+  const arquivo = normalize(join(RAIZ, caminho));
   if (!arquivo.startsWith(RAIZ)) { res.writeHead(403); return res.end(); }
   try {
     res.writeHead(200, { "Content-Type": TIPOS[extname(arquivo)] ?? "application/octet-stream" });

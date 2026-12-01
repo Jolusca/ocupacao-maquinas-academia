@@ -65,7 +65,7 @@ Histórias: H1.1 a H1.4, H2.1 a H2.3, H3.1 a H3.3. Teste: funções de apresenta
 Histórias: H5.1 a H5.5. Teste: lógica (`resumo`, `progresso`, `podeMarcarFeito`, selos), contraste dos blocos sólidos, página inteira em jsdom.
 
 ### M6 · Deploy na Vercel e homologação — Pequeno
-**Status:** 🔄 Em andamento (30/11/2026): no ar em https://ocupacao-maquinas-academia.vercel.app (time onda), sem credencial do banco: /api/health responde `mongo.ok=false`, machines 503, POST 405, CSP e cabeçalhos conferidos, página em estado de erro. Falta o usuário `read` do Atlas em `MONGODB_URI` e conferir os dados reais
+**Status:** ✅ Concluído (30/11/2026): produção em https://ocupacao-maquinas-academia.vercel.app lendo o Atlas com o usuário `pagina` (papel `read@gym_occupancy`, sem permissão de escrita, conferido por `connectionStatus`): /api/health `mongo.ok=true`, 2 máquinas e 2 fichas vindas do banco; sem a ponte rodando as máquinas aparecem como sem sinal (correto). Falta só o ensaio com a ponte gravando ao vivo
 Histórias: H4.1, H4.2. Teste: `/api/health` e fumaça das rotas em produção; auditoria de segredos no repositório.
 
 ## Rastreabilidade (história → módulo)
